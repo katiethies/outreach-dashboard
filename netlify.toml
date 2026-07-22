@@ -1,0 +1,13 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[plugins]]
+  package = "@netlify/plugin-functions-install-core"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Scheduled functions (the data pulls) declare their own cron in-file via
+# `export const config = { schedule: "..." }` — see netlify/functions/
+# *-rollup.mjs. Nothing to configure here.

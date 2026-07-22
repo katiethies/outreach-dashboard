@@ -1,0 +1,3403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Client Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%231b1e23%22%2F%3E%3Crect%20x%3D%228.5%22%20y%3D%2217%22%20width%3D%224%22%20height%3D%227%22%20rx%3D%221.3%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2212%22%20width%3D%224%22%20height%3D%2212%22%20rx%3D%221.3%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2219.5%22%20y%3D%227.5%22%20width%3D%224%22%20height%3D%2216.5%22%20rx%3D%221.3%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0d1117;
+    --sidebar:   #0a0d12;
+    --panel:     #161b22;
+    --panel-2:   #1c2128;
+    --border:    #30363d;
+    --orange:    #f0883e;
+    --text:      #e6edf3;
+    --muted:     #8b949e;
+    --cs-color:  #58a6ff;
+    --lm-color:  #3fb950;
+    --red:       #e6707a;
+    --purple:    #a371f7;
+  }
+
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  a { color: var(--cs-color); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ── App shell ── */
+  .app-shell { display: flex; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 18px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--orange), #c25a1f);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .brand-name { font-size: 13.5px; font-weight: 700; letter-spacing: -0.2px; }
+
+  .workspace-switch {
+    position: relative;
+    margin: 12px 14px 6px;
+  }
+  .workspace-switch-btn {
+    width: 100%;
+    padding: 9px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+  }
+  .workspace-switch-btn:hover { border-color: var(--muted); }
+  .workspace-switch.open .workspace-switch-btn { border-color: var(--orange); }
+  .workspace-switch.open .workspace-chev { transform: rotate(180deg); }
+  .workspace-menu {
+    display: none;
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px; box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    max-height: 320px; overflow-y: auto;
+  }
+  .workspace-switch.open .workspace-menu { display: block; }
+  .workspace-option {
+    display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 6px;
+    cursor: pointer; font-size: 12.5px;
+  }
+  .workspace-option:hover { background: var(--panel-2); }
+  .workspace-option.active { background: var(--panel-2); }
+  .workspace-option .workspace-avatar { width: 20px; height: 20px; font-size: 9px; }
+  .workspace-option-check { margin-left: auto; color: var(--orange); font-size: 12px; }
+  .workspace-menu-note { font-size: 10.5px; color: var(--muted); padding: 4px 8px 6px; }
+  .workspace-avatar {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: #2d3a4a; color: var(--cs-color);
+    font-size: 10px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .workspace-name { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+  .workspace-label { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .workspace-chev { margin-left: auto; color: var(--muted); font-size: 10px; }
+
+  .nav-list { list-style: none; padding: 10px 10px; flex: 1; overflow-y: auto; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.12s, color 0.12s;
+    position: relative;
+  }
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .nav-item:hover { background: var(--panel); color: var(--text); }
+  .nav-item.active { background: var(--panel); color: var(--text); }
+  .nav-item.active::before {
+    content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px;
+    background: var(--orange); border-radius: 2px;
+  }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--orange);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* ── Sidebar: Internal links (staff-only, not client-scoped) ── */
+  .sidebar-internal-links { border-top: 1px solid var(--border); padding: 14px 14px 16px; flex-shrink: 0; }
+  .sil-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .sil-header-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .sil-edit-btn {
+    font-size: 11px; color: var(--cs-color); background: none; border: none; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 2px; padding: 0; font-family: inherit;
+  }
+  .sil-edit-btn:hover { color: var(--text); }
+  .sil-list { display: flex; flex-direction: column; gap: 1px; }
+  .sil-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; color: var(--muted);
+  }
+  .sil-row.has-url { color: var(--text); }
+  .sil-row:hover { background: var(--panel); }
+  .sil-row svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.75; }
+
+  .sil-modal-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.5);
+    align-items: center; justify-content: center;
+  }
+  .sil-modal-backdrop.open { display: flex; }
+  .sil-modal { width: 100%; max-width: 320px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin: 0 16px; }
+  .sil-modal-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .sil-modal-input {
+    width: 100%; box-sizing: border-box; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font: inherit; font-size: 12.5px; padding: 9px 10px; margin-bottom: 14px;
+  }
+  .sil-modal-input:focus { outline: none; border-color: var(--orange); }
+  .sil-modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* ── Main content ── */
+  .main { flex: 1; min-width: 0; padding: 24px 32px 64px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .breadcrumb { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+  .camp-source-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .camp-source-row .subtitle { margin-top: 0; }
+
+  .section-label {
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin: 32px 0 14px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+
+  /* ── Dashboard header row + date range picker ── */
+  .dash-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  .date-range-picker { position: relative; flex-shrink: 0; margin-top: 2px; }
+  .date-range-btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 12.5px;
+    font-weight: 500; cursor: pointer; transition: border-color 0.15s;
+  }
+  .date-range-btn:hover { border-color: var(--muted); }
+  .date-range-btn svg:first-child { color: var(--muted); flex-shrink: 0; }
+  #date-range-chevron { color: var(--muted); flex-shrink: 0; transition: transform 0.15s; }
+  .date-range-picker.open #date-range-chevron { transform: rotate(180deg); }
+  .date-range-picker.open .date-range-btn { border-color: var(--orange); }
+
+  .date-range-dropdown {
+    display: none;
+    position: absolute; top: calc(100% + 8px); right: 0; width: 290px; z-index: 50;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .date-range-picker.open .date-range-dropdown { display: block; }
+
+  .range-presets { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; }
+  .range-preset-item { padding: 7px 10px; border-radius: 6px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+  .range-preset-item:hover { background: var(--panel-2); }
+  .range-preset-item.active { background: var(--panel-2); font-weight: 600; color: var(--orange); }
+
+  .range-custom { border-top: 1px solid var(--border); padding-top: 11px; }
+  .range-custom-label { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); margin-bottom: 9px; }
+
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-nav-btn {
+    background: none; border: 1px solid var(--border); color: var(--text); width: 22px; height: 22px;
+    border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center;
+  }
+  .cal-nav-btn:hover:not(:disabled) { border-color: var(--muted); }
+  .cal-nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+  .cal-month-label { font-size: 12px; font-weight: 600; color: var(--text); }
+
+  .cal-dow-row, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow-row { margin-bottom: 4px; }
+  .cal-dow-row span { text-align: center; font-size: 10px; color: var(--muted); }
+  .cal-grid { margin-bottom: 10px; }
+  .cal-grid span { text-align: center; font-size: 11.5px; padding: 5px 0; border-radius: 5px; color: var(--text); }
+  .cal-grid span.cal-day { cursor: pointer; }
+  .cal-grid span.cal-day:hover { background: #21262d; }
+  .cal-grid span.disabled { color: #3a4048; cursor: not-allowed; }
+  .cal-grid span.range-end { background: var(--orange); color: #fff; font-weight: 600; }
+  .cal-grid span.in-range { background: rgba(240,136,62,0.18); }
+
+  /* ── Stat cards ── */
+  .cards-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  @media (max-width: 1200px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px)  { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .card-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
+  .card-value { font-size: 28px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .card-sub { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+  /* ── Panels ── */
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; }
+
+  .view-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .view-label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  .pill {
+    display: inline-flex; align-items: center; padding: 5px 14px; border-radius: 20px;
+    border: 1px solid var(--border); font-size: 12px; cursor: pointer; background: transparent;
+    color: var(--muted); transition: all 0.15s; white-space: nowrap; user-select: none;
+  }
+  .pill:hover { border-color: var(--muted); color: var(--text); }
+  .pill.active { background: var(--orange); border-color: var(--orange); color: #fff; font-weight: 600; }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .legend-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 12px; border: 1px solid transparent; font-size: 11px; cursor: pointer; color: var(--muted); transition: all 0.15s; user-select: none; }
+  .legend-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-pill.active { color: var(--text); border-color: var(--border); }
+  .legend-pill:not(.active) { opacity: 0.4; }
+  .legend-pill:hover { opacity: 1; }
+
+  .chart-wrap { position: relative; width: 100%; height: 340px; }
+
+  /* ── Tables ── */
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--muted); padding: 0 12px 10px; border-bottom: 1px solid var(--border);
+  }
+  .data-table td { padding: 12px; border-bottom: 1px solid #21262d; vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #1a1f27; }
+  .cell-muted { color: var(--muted); font-size: 12px; }
+  .cell-strong { font-weight: 600; }
+
+  .contact-name { margin-bottom: 3px; }
+  .contact-email-row { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+  .contact-email { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .copy-email-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; padding: 0;
+    border: 1px solid var(--border); border-radius: 5px;
+    background: var(--panel-2); color: var(--muted); cursor: pointer;
+    opacity: 0; transform: translateX(-2px);
+    transition: opacity 0.12s, transform 0.12s, border-color 0.12s, color 0.12s;
+    flex-shrink: 0;
+  }
+  tr:hover .copy-email-btn,
+  .contact-email-row:hover .copy-email-btn,
+  .copy-email-btn:focus-visible { opacity: 1; transform: translateX(0); }
+  .copy-email-btn:hover { border-color: var(--orange); color: var(--orange); }
+  .copy-email-btn:active { transform: scale(0.92); }
+  .copy-email-btn.copied { border-color: var(--lm-color); color: var(--lm-color); opacity: 1; }
+  .copy-email-btn svg { width: 11px; height: 11px; }
+  .cc-line { margin-top: 3px; }
+
+  /* Campaign column — matched to Status's real current width (its widest
+     content today, the "Needs Follow-up" badge) so swapping Status for
+     Campaign doesn't change the table's overall layout. */
+  .campaign-cell { max-width: 132px; }
+  .campaign-name {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  .campaign-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag-colored {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 12px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .badge.positive { background: rgba(63,185,80,0.12); color: var(--lm-color); }
+  .badge.neutral  { background: rgba(139,148,158,0.12); color: var(--muted); }
+  .badge.objection{ background: rgba(230,112,122,0.12); color: var(--red); }
+  .badge.unsub    { background: rgba(139,148,158,0.1); color: #6e7681; }
+  .badge.referral { background: rgba(163,113,247,0.12); color: var(--purple); }
+  .badge.followup { background: rgba(240,136,62,0.14); color: var(--orange); }
+  .badge.active    { background: rgba(63,185,80,0.12); color: var(--lm-color); }
+  .badge.paused    { background: rgba(240,136,62,0.14); color: var(--orange); }
+  .badge.draft     { background: rgba(139,148,158,0.12); color: var(--muted); }
+  .badge.completed { background: rgba(88,166,255,0.12); color: var(--cs-color); }
+
+  .tag-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 5px; }
+  .tag-pill.cs { background: rgba(88,166,255,0.12); color: var(--cs-color); }
+  .tag-pill.lm { background: rgba(63,185,80,0.12); color: var(--lm-color); }
+  .tag-pill.general { background: rgba(139,148,158,0.12); color: var(--muted); }
+  .tag-pill.linkedin { background: rgba(163,113,247,0.12); color: var(--purple); }
+  .tag-pill.cold-email { background: rgba(240,136,62,0.12); color: var(--orange); }
+
+  /* ── Campaign Log ── */
+  .clog-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 34px 0 16px; }
+  .clog-heading { color: var(--text); font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+
+  .clog-list { display: flex; flex-direction: column; gap: 28px; }
+
+  .clog-card { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .clog-card-accent { width: 4px; flex-shrink: 0; }
+  .clog-card[data-status="1"] .clog-card-accent { background: var(--lm-color); }
+  .clog-card[data-status="2"] .clog-card-accent { background: var(--orange); }
+  .clog-card[data-status="3"] .clog-card-accent { background: var(--cs-color); }
+  .clog-card[data-status="0"] .clog-card-accent { background: var(--border); }
+
+  .clog-card-body { flex: 1; min-width: 0; padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  .clog-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .clog-head-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 220px; }
+  .clog-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+  .clog-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .clog-date { font-size: 11.5px; color: var(--muted); }
+  .clog-name-input {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+    font: inherit; font-size: 14px; font-weight: 700; padding: 6px 9px; width: 100%; max-width: 320px;
+  }
+  .clog-name-input:focus { outline: none; border-color: var(--orange); }
+  .clog-meta-select {
+    appearance: none; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font: inherit; font-size: 11px; font-weight: 600; padding: 3px 22px 3px 8px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238b949e'/></svg>");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .clog-meta-select:focus { outline: none; border-color: var(--orange); }
+
+  .clog-head-side { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; flex-shrink: 0; }
+
+  .clog-kpis { display: flex; align-items: center; gap: 20px; }
+  .clog-kpi { display: flex; flex-direction: column; gap: 2px; }
+  .clog-kpi-value { font-size: 14px; font-weight: 700; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .clog-kpi-value.is-empty { color: var(--muted); font-weight: 600; }
+  .clog-kpi-label { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+
+  .clog-toggle { display: flex; align-items: center; gap: 9px; cursor: pointer; user-select: none; flex-shrink: 0; }
+  .clog-toggle-text { font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: right; line-height: 1.3; }
+  .clog-toggle.is-on .clog-toggle-text { color: var(--lm-color); }
+  .clog-toggle-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .clog-toggle-track {
+    width: 36px; height: 21px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border);
+    position: relative; transition: background 0.15s, border-color 0.15s; flex-shrink: 0;
+  }
+  .clog-toggle-thumb {
+    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--muted); transition: transform 0.15s, background 0.15s;
+  }
+  .clog-toggle.is-on .clog-toggle-track { background: rgba(63,185,80,0.16); border-color: var(--lm-color); }
+  .clog-toggle.is-on .clog-toggle-thumb { transform: translateX(15px); background: var(--lm-color); }
+
+  /* Placement toggle (Drafted Campaigns vs Campaign Log) — same shape as
+     the visibility toggle it's grouped with, but blue when on rather than
+     green, so the two aren't mistaken for each other at a glance. */
+  .clog-toggle.clog-toggle-draft.is-on .clog-toggle-text { color: var(--cs-color); }
+  .clog-toggle.clog-toggle-draft.is-on .clog-toggle-track { background: rgba(88,166,255,0.16); border-color: var(--cs-color); }
+  .clog-toggle.clog-toggle-draft.is-on .clog-toggle-thumb { background: var(--cs-color); }
+
+  .clog-toggle-cluster { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; flex-shrink: 0; }
+
+  .clog-launch-date-field { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+  .clog-launch-date-field-label { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .clog-launch-date-input {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+    font: inherit; font-size: 12px; padding: 5px 8px;
+  }
+  .clog-launch-date-input:focus { outline: none; border-color: var(--orange); }
+
+  .clog-notes {
+    width: 100%; min-height: 68px; resize: vertical; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.55; padding: 11px 13px;
+  }
+  .clog-notes:focus { outline: none; border-color: var(--orange); }
+  .clog-notes::placeholder { color: var(--muted); }
+  .clog-notes-readonly { font-size: 13.5px; line-height: 1.6; color: var(--text); white-space: pre-wrap; }
+
+  .clog-field-label {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+  }
+  .clog-field-label svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.85; }
+
+  .clog-links { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .clog-links { grid-template-columns: 1fr; } }
+  .clog-links.is-readonly { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .clog-link-row { display: flex; align-items: center; gap: 8px; }
+  .clog-link-input {
+    flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font: inherit; font-size: 12.5px; padding: 8px 10px;
+  }
+  .clog-link-input::placeholder { color: var(--muted); }
+  .clog-link-input:focus { outline: none; border-color: var(--orange); }
+  .clog-link-open {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600;
+    color: var(--muted); padding: 8px 9px; border: 1px solid var(--border); border-radius: 6px; white-space: nowrap;
+  }
+  .clog-link-row.has-link .clog-link-open { color: var(--cs-color); border-color: var(--cs-color); }
+  .clog-link-open:hover { text-decoration: none; border-color: var(--muted); }
+  .clog-link-row.has-link .clog-link-open:hover { border-color: var(--cs-color); }
+
+  .clog-link-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    font-size: 12px; font-weight: 600; white-space: nowrap; transition: border-color 0.15s, color 0.15s;
+  }
+  .clog-link-pill svg { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.85; }
+  .clog-link-pill:hover { text-decoration: none; border-color: var(--cs-color); color: var(--cs-color); }
+
+  /* ── Review status row: popover-list status picker (left) + quick-open
+     campaign copy/lead list pills (far right) — one line, both views. ── */
+  .clog-review-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding-top: 14px; border-top: 1px solid var(--panel-2);
+  }
+  .clog-review-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .clog-review-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  .clog-review-edit { display: flex; align-items: center; gap: 8px; }
+
+  .clog-review-popover-wrap { position: relative; }
+  .clog-review-trigger {
+    display: flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 7px; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 11px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .clog-review-trigger:hover { border-color: var(--muted); }
+  .clog-review-popover-wrap.open .clog-review-trigger { border-color: var(--cs-color); }
+  .clog-review-trigger svg { width: 10px; height: 10px; flex-shrink: 0; color: var(--muted); transition: transform 0.15s; }
+  .clog-review-popover-wrap.open .clog-review-trigger svg { transform: rotate(180deg); }
+
+  /* position:fixed (not absolute) — .clog-card clips overflow to keep the
+     colored accent bar inside its rounded corners, which was clipping an
+     absolutely-positioned popover into invisibility. Top/left are set
+     inline by positionOpenReviewPopover() from the trigger's real
+     on-screen position, escaping that clipping entirely. */
+  .clog-review-popover {
+    display: none; position: fixed; z-index: 60; width: 240px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45); padding: 6px;
+  }
+  .clog-review-popover-wrap.open .clog-review-popover { display: block; }
+  .clog-review-option {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 9px; border-radius: 6px; cursor: pointer; font-size: 12.5px; color: var(--text);
+  }
+  .clog-review-option:hover { background: var(--panel-2); }
+  .clog-review-option.active { background: var(--panel-2); }
+  .clog-review-option-check { color: var(--cs-color); font-size: 12px; }
+
+  .clog-review-save-btn {
+    font: inherit; font-size: 12.5px; font-weight: 600; color: #fff; background: var(--cs-color);
+    border: none; border-radius: 7px; padding: 7px 14px; cursor: pointer; white-space: nowrap;
+  }
+  .clog-review-save-btn:hover { background: #4a94e8; }
+
+  .clog-review-view { display: flex; align-items: center; gap: 10px; }
+  .clog-review-view-text { font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+  .clog-edit-link, .clog-howto-link {
+    font-size: 12px; color: var(--cs-color); background: none; border: none; cursor: pointer;
+    padding: 0; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; font-family: inherit;
+  }
+  .clog-edit-link:hover, .clog-howto-link:hover { color: var(--text); }
+
+  .clog-launch-date-note { font-size: 12px; font-style: italic; color: var(--muted); white-space: nowrap; }
+
+  .clog-save-bar {
+    position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 16px 0 0;
+    margin-top: 30px; background: linear-gradient(var(--bg) 40%, var(--bg) 100%);
+  }
+  .clog-save-status { font-size: 12px; color: var(--muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 12px;
+    font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .btn.primary:hover { background: #d9722e; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--orange); }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
+  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+
+  /* ── Tabs (filter) ── */
+  .tab-row { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+
+  .empty-note { color: var(--muted); font-size: 13px; padding: 14px 4px; }
+
+  /* ── Dashboard: Connected Tools panel (staff-only) ── */
+  .connected-tools-panel {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin: 18px 0 28px;
+  }
+  .ct-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ct-title { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .ct-list { display: flex; flex-direction: column; gap: 8px; }
+  .ct-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
+  }
+  .ct-row-name { font-size: 13px; font-weight: 600; }
+  .ct-row-meta { font-size: 12px; color: var(--muted); }
+  .ct-add-form { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .ct-select, .ct-key-input {
+    appearance: none; background: var(--panel); border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px;
+  }
+  .ct-key-input { flex: 1; min-width: 220px; font-weight: 400; font-family: monospace; }
+  .ct-status { font-size: 12px; color: var(--muted); }
+  .ct-status.error { color: var(--negative, #e6707a); }
+  .ct-row-warning {
+    font-size: 11.5px; font-weight: 600; color: var(--red); line-height: 1.5;
+    padding: 6px 10px 2px;
+  }
+
+  /* ── Dashboard: Angles panel (staff-only, below the chart) ── */
+  .angles-trigger-row { margin-top: 14px; }
+  .angles-panel {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; margin-top: 10px;
+  }
+  .angles-table { width: 100%; border-collapse: collapse; }
+  .angles-table th {
+    text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--muted); padding: 0 10px 8px; border-bottom: 1px solid var(--border);
+  }
+  .angles-table td { padding: 8px 10px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+  .angles-table tr:last-of-type td { border-bottom: none; }
+  .angles-table th:nth-child(1), .angles-table td:nth-child(1) { width: 42%; }
+  .angles-table th:nth-child(2), .angles-table td:nth-child(2) { width: 15%; }
+  .angles-table th:nth-child(3), .angles-table td:nth-child(3) { width: 35%; }
+  .angles-table th:nth-child(4), .angles-table td:nth-child(4) { width: 8%; }
+  .a-input, .a-select {
+    width: 100%; appearance: none; background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 10px;
+  }
+  .a-input:focus, .a-select:focus { outline: none; border-color: var(--orange); }
+  .a-input.code { text-transform: uppercase; font-weight: 700; text-align: center; letter-spacing: 0.04em; }
+  .a-select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238b949e'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 26px; font-weight: 500;
+  }
+  .a-select.unmapped { border-color: var(--red); color: var(--red); }
+  .a-remove {
+    width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit;
+  }
+  .a-remove:hover { border-color: var(--red); color: var(--red); }
+  .angles-footer { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .angles-spacer { flex: 1; }
+  .angles-status { font-size: 12px; color: var(--muted); }
+  .angles-status.error { color: var(--red); }
+
+  /* ── TAM / ICP / DNC ── */
+  .tam-meta-row { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .tam-meta-select, .tam-meta-date {
+    appearance: none; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px;
+  }
+  .tam-meta-select {
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238b949e'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .tam-meta-select:focus, .tam-meta-date:focus { outline: none; border-color: var(--tam-accent); }
+  .tam-meta-date { font-variant-numeric: tabular-nums; }
+  .tam-meta-readonly { font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 28px; }
+  .tam-meta-readonly strong { color: var(--text); font-weight: 600; }
+  #page-tam { --tam-accent: #6ea8fe; --tam-serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+  .tam-card-eyebrow {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--tam-accent); margin: 0 0 8px;
+  }
+  .tam-card-title {
+    color: var(--text); font-family: var(--tam-serif);
+    font-size: 25px; font-weight: 600; letter-spacing: -0.2px; margin: 0;
+  }
+  .tam-card-rule { width: 28px; height: 2px; background: var(--tam-accent); border-radius: 1px; margin: 14px 0 16px; }
+  .tam-decks-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 24px; --gamma-1: #a06bff; --gamma-2: #6f5cff; }
+  .tam-deck-card-wrap { position: relative; display: inline-block; }
+  .gamma-card {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 14px 9px 9px; text-decoration: none; min-width: 190px;
+    transition: border-color .15s, transform .12s, box-shadow .15s;
+  }
+  a.gamma-card:hover {
+    border-color: var(--gamma-1);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -8px rgba(160, 107, 255, 0.45);
+  }
+  .gamma-card-icon {
+    width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--gamma-1), var(--gamma-2));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gamma-card-icon svg { width: 17px; height: 17px; }
+  .gamma-card-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .gamma-card-title {
+    font-size: 13.5px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;
+  }
+  .gamma-card-domain { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .gamma-card-domain svg { width: 10px; height: 10px; flex-shrink: 0; }
+  .tam-deck-remove {
+    position: absolute; top: -7px; right: -7px; width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--panel); border: 1px solid var(--border);
+    color: var(--muted); font-size: 10px; line-height: 1; cursor: pointer;
+  }
+  .tam-deck-remove:hover { border-color: var(--red); color: var(--red); }
+  .tam-deck-add-row { display: inline-flex; gap: 6px; align-items: center; }
+  .tam-deck-add-trigger {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; border: 1px dashed var(--border); border-radius: 999px;
+    padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted);
+    cursor: pointer;
+  }
+  .tam-deck-add-trigger:hover { border-color: var(--gamma-1); color: var(--gamma-1); }
+  .tam-deck-add-row .tam-field { width: auto; padding: 7px 12px; font-size: 13px; }
+  #tam-deck-label-input { max-width: 170px; }
+  #tam-deck-url-input { max-width: 220px; }
+  .tam-qual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 22px; }
+  @media (max-width: 560px) { .tam-qual-grid { grid-template-columns: 1fr; } }
+  .tam-qual-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 26px 28px 28px; position: relative; overflow: hidden;
+  }
+  .tam-qual-card.alt { background: var(--panel-2); }
+  .tam-field {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font: inherit; font-size: 15.5px; line-height: 1.6; padding: 11px 13px; resize: vertical;
+  }
+  .tam-field:focus { outline: none; border-color: var(--tam-accent); }
+  .tam-readonly { font-size: 15.5px; line-height: 1.75; color: var(--text); }
+  #page-tam .empty-note { font-size: 15.5px; }
+  .tam-md-toolbar { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tam-md-btn {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 4px 9px; cursor: pointer;
+  }
+  .tam-md-btn:hover { color: var(--text); border-color: var(--muted); }
+  .tam-readonly .tam-md-p { margin: 0 0 12px; }
+  .tam-readonly .tam-md-p:last-child { margin-bottom: 0; }
+  .tam-readonly .tam-md-list { margin: 0 0 12px; padding-left: 24px; }
+  .tam-readonly .tam-md-list:last-child { margin-bottom: 0; }
+  .tam-readonly .tam-md-list li { margin-bottom: 5px; }
+  .tam-readonly strong { font-weight: 700; }
+  .tam-readonly em { font-style: italic; }
+  .tam-save-bar {
+    position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px;
+    padding: 14px 0; margin-top: 8px; background: var(--bg);
+  }
+  .tam-save-status { font-size: 12px; color: var(--muted); }
+  .tam-remove-btn {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 11px;
+  }
+  .tam-remove-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .tam-tam-split { display: grid; grid-template-columns: 2fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 700px) { .tam-tam-split { grid-template-columns: 1fr; } }
+  .tam-pie-wrap { display: flex; flex-direction: column; gap: 18px; }
+  .tam-pie-top-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .tam-pie-stat { font-family: var(--tam-serif); font-size: 34px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .tam-pie-stat-label { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  /* A doughnut only reads as circular when its box is square. */
+  .tam-pie-canvas-wrap { position: relative; width: 116px; height: 116px; flex-shrink: 0; }
+  .tam-pie-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+  .tam-pie-legend { display: flex; flex-direction: column; gap: 2px; }
+  .tam-pie-legend-row {
+    display: flex; align-items: center; gap: 9px; font-size: 12.5px;
+    padding: 7px 2px; border-bottom: 1px solid var(--border);
+  }
+  .tam-pie-legend-row:last-child { border-bottom: none; }
+  .tam-pie-legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .tam-pie-legend-label { flex: 1; color: var(--text); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tam-pie-legend-pct { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; flex-shrink: 0; width: 36px; text-align: right; }
+  .tam-pie-legend-value { color: var(--muted); opacity: 0.75; font-variant-numeric: tabular-nums; flex-shrink: 0; width: 58px; text-align: right; }
+  .tam-pie-add-row { display: flex; gap: 6px; margin-top: 2px; }
+  .tam-pie-add-row input { flex: 1; min-width: 0; }
+
+  .dash-header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ══════════════ SIDEBAR ══════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">OS</div>
+      <div class="brand-name">Outreach OS</div>
+    </div>
+
+    <div class="workspace-switch" id="workspace-switch">
+      <button class="workspace-switch-btn" id="workspace-switch-btn" type="button">
+        <div class="workspace-avatar" id="workspace-avatar">—</div>
+        <div>
+          <div class="workspace-label">Client</div>
+          <div class="workspace-name" id="workspace-name">Loading…</div>
+        </div>
+        <div class="workspace-chev">▾</div>
+      </button>
+      <div class="workspace-menu" id="workspace-menu">
+        <div class="workspace-menu-note">Switch client</div>
+        <!-- options injected by JS from the clients table -->
+      </div>
+    </div>
+
+    <ul class="nav-list" id="nav-list">
+      <li class="nav-item active" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        Dashboard
+      </li>
+      <li class="nav-item" data-page="inbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+        Master Inbox
+        <span class="nav-badge" id="inbox-badge">—</span>
+      </li>
+      <li class="nav-item" data-page="campaigns">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Campaigns
+      </li>
+    </ul>
+
+    <!-- Staff-only, not client-scoped — hidden entirely for client
+         identities (toggled in JS from init(), never even loaded there). -->
+    <div class="sidebar-internal-links" id="sidebar-internal-links" style="display:none;">
+      <div class="sil-header-row">
+        <span class="sil-header-label">Internal</span>
+        <button class="sil-edit-btn" type="button" id="sil-edit-btn">Edit</button>
+      </div>
+      <div class="sil-list" id="sil-list"></div>
+    </div>
+  </aside>
+
+  <div class="sil-modal-backdrop" id="sil-modal-backdrop">
+    <div class="sil-modal">
+      <div class="sil-modal-label" id="sil-modal-label"></div>
+      <input type="url" class="sil-modal-input" id="sil-modal-input" placeholder="https://drive.google.com/...">
+      <div class="sil-modal-actions">
+        <button class="btn" type="button" id="sil-modal-cancel-btn">Cancel</button>
+        <button class="btn primary" type="button" id="sil-modal-save-btn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ MAIN ══════════════ -->
+  <main class="main">
+
+    <!-- ─────────── PAGE: DASHBOARD ─────────── -->
+    <section class="page active" id="page-dashboard">
+      <nav class="breadcrumb"><a href="#" class="wf-client-name">—</a> › Dashboard</nav>
+      <div class="dash-header-row">
+        <div>
+          <h1>Daily Outreach</h1>
+          <p class="subtitle" id="dash-source-subtitle">—</p>
+        </div>
+        <div class="dash-header-actions">
+        <div class="date-range-picker" id="date-range-picker">
+          <button class="date-range-btn" id="date-range-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span id="date-range-label">—</span>
+            <svg id="date-range-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="date-range-dropdown">
+            <div class="range-presets">
+              <div class="range-preset-item" data-days="7">Last 7 days</div>
+              <div class="range-preset-item" data-days="30">Last 30 days</div>
+              <div class="range-preset-item active" data-days="42">Last 42 days</div>
+            </div>
+            <div class="range-custom">
+              <div class="range-custom-label">Custom range</div>
+              <div class="cal-nav">
+                <button class="cal-nav-btn" id="cal-prev" type="button">&lsaquo;</button>
+                <div class="cal-month-label" id="cal-month-label"></div>
+                <button class="cal-nav-btn" id="cal-next" type="button">&rsaquo;</button>
+              </div>
+              <div class="cal-dow-row"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+              <div class="cal-grid" id="cal-grid"></div>
+              <button class="btn primary" id="cal-apply" type="button" style="width:100%; justify-content:center;">Apply range</button>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- Staff-only: pick which sending tools feed this client's Dashboard.
+           Hidden entirely for client identities (toggled in JS, not CSS-only,
+           since clients must never even see the "+ Add tool" API-key form). -->
+      <div class="connected-tools-panel" id="connected-tools-panel" style="display:none;">
+        <div class="ct-header-row">
+          <span class="ct-title">Connected Tools</span>
+          <button class="btn" id="ct-add-btn" type="button">+ Add tool</button>
+        </div>
+        <div class="ct-list" id="ct-list"></div>
+        <div class="ct-add-form" id="ct-add-form" style="display:none;">
+          <select class="ct-select" id="ct-tool-select">
+            <option value="instantly">Instantly</option>
+            <option value="plusvibe">Plusvibe</option>
+            <option value="aimfox">Aimfox</option>
+            <option value="heyreach">HeyReach</option>
+          </select>
+          <input class="ct-key-input" id="ct-key-input" type="text" placeholder="Paste API key" autocomplete="off" />
+          <button class="btn primary" id="ct-save-btn" type="button">Save</button>
+          <button class="btn" id="ct-cancel-btn" type="button">Cancel</button>
+          <span class="ct-status" id="ct-status"></span>
+        </div>
+      </div>
+
+      <div class="empty-note" id="no-tools-empty-state" style="display:none;">No tools connected yet for this client.</div>
+
+      <div id="email-module" style="display:none;">
+        <div class="section-label" id="totals-label">Totals</div>
+        <div class="cards-grid" id="cards-grid"></div>
+
+        <div class="section-label" style="margin-top: 36px;">Daily Series</div>
+        <div class="panel">
+          <div class="view-row">
+            <span class="view-label">VIEW:</span>
+            <div id="view-toggle" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+          </div>
+          <div class="legend-row" id="legend-row"></div>
+          <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+        </div>
+
+        <!-- Staff-only: hidden entirely for client identities (toggled in JS). -->
+        <div class="angles-trigger-row" id="angles-trigger-row" style="display:none;">
+          <a class="clog-howto-link" id="edit-angles-link" href="#">Edit Angles</a>
+        </div>
+        <div class="angles-panel" id="angles-panel" style="display:none;">
+          <table class="angles-table">
+            <thead><tr><th>Name</th><th>Code</th><th>Instantly tag</th><th></th></tr></thead>
+            <tbody id="angles-tbody"></tbody>
+          </table>
+          <div class="angles-footer">
+            <button class="btn" id="angles-add-btn" type="button">+ Add angle</button>
+            <span class="angles-spacer"></span>
+            <span class="angles-status" id="angles-status"></span>
+            <button class="btn primary" id="angles-save-btn" type="button">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="linkedin-module" style="display:none;">
+        <div class="section-label" id="li-totals-label" style="margin-top: 36px;">LinkedIn Totals</div>
+        <div class="cards-grid" id="li-cards-grid"></div>
+
+        <div class="section-label" style="margin-top: 36px;">LinkedIn Daily Series</div>
+        <div class="panel">
+          <div class="legend-row" id="li-legend-row"></div>
+          <div class="chart-wrap"><canvas id="li-main-chart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── PAGE: MASTER INBOX ─────────── -->
+    <section class="page" id="page-inbox">
+      <nav class="breadcrumb"><a href="#" class="wf-client-name">—</a> › Master Inbox</nav>
+      <h1>Master Inbox</h1>
+      <p class="subtitle" id="mi-source-subtitle">Data pulled from — · Last pull —</p>
+
+      <div class="kpi-row" style="margin-top:24px;">
+        <div class="card"><div class="card-label">Needs Reply</div><div class="card-value" id="mi-kpi-needs">—</div><div class="card-sub" id="mi-kpi-needs-sub"></div></div>
+        <div class="card"><div class="card-label">Needs Follow-up</div><div class="card-value" id="mi-kpi-followup">—</div><div class="card-sub"></div></div>
+        <div class="card"><div class="card-label">Positive Replies</div><div class="card-value" id="mi-kpi-new">—</div><div class="card-sub" id="mi-kpi-new-sub"></div></div>
+        <div class="card"><div class="card-label">Avg First Response</div><div class="card-value" id="mi-kpi-firstresponse">—</div><div class="card-sub" id="mi-kpi-firstresponse-sub"></div></div>
+      </div>
+
+      <div class="tab-row" id="inbox-tab-row">
+        <button class="pill active" data-filter="all">All</button>
+        <button class="pill" data-filter="needs">Needs Reply</button>
+        <button class="pill" data-filter="followup">Needs Follow-up</button>
+        <button class="pill" data-filter="handled">Handled</button>
+      </div>
+
+      <div class="panel">
+        <table class="data-table">
+          <thead>
+            <tr id="inbox-header-row"><th>Date</th><th>Contact</th><th>Status</th><th>Reply</th><th></th></tr>
+          </thead>
+          <tbody id="inbox-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────── PAGE: TAM / ICP / DNC ─────────── -->
+
+    <!-- ─────────── PAGE: AUTOMATED PLAYS ─────────── -->
+
+    <!-- ─────────── PAGE: CAMPAIGNS ─────────── -->
+    <section class="page" id="page-campaigns">
+      <nav class="breadcrumb"><a href="#" class="wf-client-name">—</a> › Campaigns</nav>
+      <h1>Campaigns</h1>
+      <div class="camp-source-row">
+        <p class="subtitle" id="camp-source-subtitle">Data pulled from — · Last pull —</p>
+        <button class="btn" type="button" id="camp-refresh-btn" style="display:none;">Refresh now</button>
+        <span class="clog-save-status" id="camp-refresh-status"></span>
+      </div>
+      <div class="panel" style="margin-top:20px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Cold Email Campaign</th><th>Angle</th><th>Status</th><th>Sent</th><th>Replies</th><th>Positive</th>
+              <th style="width:90px;">Pos. Reply Rate</th>
+            </tr>
+          </thead>
+          <tbody id="campaigns-tbody">
+            <tr><td colspan="7" class="empty-note">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel" id="linkedin-campaigns-panel" style="margin-top:20px; display:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>LinkedIn Campaign</th><th>Status</th><th>Conn. Sent</th><th>Conn. Accept</th><th>DMs Sent</th><th>Replies</th><th>Positive</th>
+              <th style="width:90px;">Pos. Reply Rate</th>
+            </tr>
+          </thead>
+          <tbody id="linkedin-campaigns-tbody">
+            <tr><td colspan="8" class="empty-note">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="clog-sections">
+        <div class="clog-heading-row">
+          <div class="clog-heading">Drafted Campaigns</div>
+        </div>
+        <div class="clog-list" id="clog-drafted-list"></div>
+
+        <div class="clog-heading-row" style="margin-top:34px;">
+          <div class="clog-heading">Campaign Log</div>
+        </div>
+        <div class="clog-list" id="clog-list"></div>
+      </div>
+
+      <div class="clog-save-bar" id="clog-save-bar" style="display:none;">
+        <button class="btn primary" id="clog-save-btn" type="button" disabled>Save Changes</button>
+        <span class="clog-save-status" id="clog-save-status"></span>
+      </div>
+    </section>
+
+    <!-- ─────────── PAGE: REPORTS ─────────── -->
+
+  </main>
+</div>
+
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════
+// Shared multi-tenant Supabase project (same one behind the Deliverability
+// Dashboard and every client's own dashboard). RLS is enabled everywhere.
+// This exact file is deployed unmodified to every site — staff tool and
+// every client's own dashboard alike; which identity a given deployment
+// has is a CLIENT_TOKEN env var on that Netlify site (read server-side via
+// whoami.mjs), not a constant baked into this HTML.
+const SUPABASE_URL = "__SUPABASE_URL__";
+const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
+
+let db;
+let CLIENT_TOKEN;
+let IS_STAFF = false;
+
+// Resolves this deployment's identity: fetches this site's token, opens the
+// Supabase client with it, then reads back its own `clients` row. RLS's
+// `id = request_client_id() OR request_is_staff()` means a staff token gets
+// every row back (more than one), while a client token only ever gets its
+// own single row — that's the entire signal needed to tell staff mode from
+// client mode, no separate flag required.
+async function resolveIdentity() {
+  const res = await fetch("/.netlify/functions/whoami");
+  const { token } = await res.json();
+  CLIENT_TOKEN = token;
+
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { "x-client-token": CLIENT_TOKEN } },
+  });
+
+  const { data, error } = await db.from("clients").select("id, name, is_staff, enabled_tabs");
+  if (error || !data || !data.length) {
+    console.error("Failed to resolve identity:", error);
+    document.body.innerHTML = '<div style="padding:40px; font:14px system-ui; color:#e6707a;">Couldn\'t load this dashboard (identity check failed). Try refreshing.</div>';
+    throw error || new Error("No client resolved for this token");
+  }
+
+  const isStaff = data.length !== 1 || data[0].is_staff;
+  const myClient = data.length === 1 ? data[0] : null;
+  return { isStaff, myClient };
+}
+
+// ══════════════════════════════════════════════════════════
+//  SIDEBAR NAVIGATION
+// ══════════════════════════════════════════════════════════
+// Each tab gets a real URL (/campaigns, /strategy, …) rather than everything
+// living at "/". This is what makes a tab linkable — the PDF's "Campaigns in
+// <Client> Dashboard" button deep-links straight to a client's /campaigns.
+// It also fixes refresh/back/bookmark, which previously always dumped you back
+// on Dashboard.
+//
+// Path-based (not #hash) so the URL reads like a normal site to a client. The
+// `_redirects` file next to this page serves index.html for every path, so a
+// cold load of /campaigns reaches us here and the router opens the right tab.
+//
+// Slugs are deliberately NOT the internal page ids: "tam" is a legacy id whose
+// tab is now called Strategy Alignment, and the client-facing URL should say
+// /strategy. Keep this map as the single source of truth for both directions.
+const PAGE_SLUGS = {
+  dashboard: "/",
+  inbox: "/master-inbox",
+  tam: "/strategy",
+  plays: "/automated-plays",
+  campaigns: "/campaigns",
+};
+const SLUG_PAGES = {
+  "/": "dashboard",
+  "/dashboard": "dashboard",
+  "/master-inbox": "inbox",
+  "/strategy": "tam",
+  "/automated-plays": "plays",
+  "/campaigns": "campaigns",
+};
+
+function routeFromLocation() {
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  return SLUG_PAGES[path] || "dashboard";
+}
+
+// A tab a given client doesn't have is removed from the DOM entirely by
+// applyTabVisibility, so a client landing on /campaigns without the Campaigns
+// tab enabled falls back to Dashboard instead of rendering a blank page.
+function showPage(page, { push = true } = {}) {
+  if (!document.getElementById("page-" + page)) page = "dashboard";
+  document.querySelectorAll(".nav-item[data-page]").forEach((i) => i.classList.toggle("active", i.dataset.page === page));
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + page));
+  const slug = PAGE_SLUGS[page] || "/";
+  if (push && location.pathname !== slug) history.pushState({ page }, "", slug);
+  return page;
+}
+
+// Called from init() AFTER applyTabVisibility, so the fallback above can see
+// which tabs this identity actually has.
+function initRouting() {
+  document.querySelectorAll(".nav-item[data-page]").forEach((item) => {
+    item.addEventListener("click", () => showPage(item.dataset.page));
+  });
+  window.addEventListener("popstate", () => showPage(routeFromLocation(), { push: false }));
+  const page = showPage(routeFromLocation(), { push: false });
+  history.replaceState({ page }, "", PAGE_SLUGS[page] || "/");
+}
+
+// Client mode only — staff always sees every tab, unconditionally, so this
+// is never called for a staff identity. Dashboard is never stored in
+// enabled_tabs; it's an unconditional baseline every client gets.
+function applyTabVisibility(enabledTabs) {
+  const allowed = new Set(["dashboard", ...(enabledTabs || [])]);
+  document.querySelectorAll(".nav-item[data-page]").forEach((item) => {
+    if (!allowed.has(item.dataset.page)) item.remove();
+  });
+  document.querySelectorAll(".page[id^='page-']").forEach((section) => {
+    if (!allowed.has(section.id.replace("page-", ""))) section.remove();
+  });
+  if (!enabledTabs || !enabledTabs.length) {
+    document.querySelector(".sidebar").style.display = "none";
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  CLIENT SWITCHER (real clients table, not hardcoded)
+// ══════════════════════════════════════════════════════════
+let clients = [];          // [{id, name}]
+let currentClientId = null;
+
+function initialsFor(name) {
+  if (name === "All Clients") return "ALL";
+  const words = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return words.slice(0, 3).map((w) => w[0].toUpperCase()).join("");
+  return (name || "??").slice(0, 3).toUpperCase();
+}
+function clientNameFor(id) {
+  if (id === "all") return "All Clients";
+  const c = clients.find((c) => c.id === id);
+  return c ? c.name : "Unknown client";
+}
+
+async function loadClients() {
+  const { data, error } = await db.from("clients").select("id, name, is_staff").order("name");
+  if (error) { console.error(error); return; }
+  clients = (data || []).filter((c) => !c.is_staff);
+
+  const allOption = `
+    <div class="workspace-option" data-workspace="all">
+      <div class="workspace-avatar">ALL</div>
+      All Clients
+      <span class="workspace-option-check" data-check="all"></span>
+    </div>`;
+
+  const menu = document.getElementById("workspace-menu");
+  menu.innerHTML = `<div class="workspace-menu-note">Switch client</div>` + allOption + clients.map((c) => `
+    <div class="workspace-option" data-workspace="${c.id}">
+      <div class="workspace-avatar">${initialsFor(c.name)}</div>
+      ${c.name}
+      <span class="workspace-option-check" data-check="${c.id}"></span>
+    </div>`).join("");
+
+  menu.querySelectorAll(".workspace-option").forEach((opt) => {
+    opt.addEventListener("click", () => {
+      selectClient(opt.dataset.workspace);
+      document.getElementById("workspace-switch").classList.remove("open");
+    });
+  });
+
+  if (clients.length) selectClient(clients[0].id);
+}
+
+function selectClient(id) {
+  currentClientId = id;
+  const name = clientNameFor(id);
+  document.getElementById("workspace-avatar").textContent = initialsFor(name);
+  document.getElementById("workspace-name").textContent = name;
+  document.querySelectorAll(".wf-client-name").forEach((el) => { el.textContent = name; });
+  document.querySelectorAll(".workspace-option").forEach((el) => {
+    el.classList.toggle("active", el.dataset.workspace === id);
+  });
+  document.querySelectorAll(".workspace-option-check").forEach((el) => {
+    el.textContent = el.dataset.check === id ? "✓" : "";
+  });
+
+  loadDashboardForClient(id);
+  loadInboxForClient(id);
+  loadCampaignsForClient(id);
+}
+
+function initWorkspaceSwitcher() {
+  const switcher = document.getElementById("workspace-switch");
+  const btn = document.getElementById("workspace-switch-btn");
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    switcher.classList.toggle("open");
+  });
+  document.addEventListener("click", (e) => {
+    if (!switcher.contains(e.target)) switcher.classList.remove("open");
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  SHARED FORMATTING HELPERS
+// ══════════════════════════════════════════════════════════
+// Escapes untrusted text before it goes into a template literal. Every
+// value interpolated into innerHTML must go through this.
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function fmt(n) {
+  if (n == null) return "0";
+  return n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M" : n.toLocaleString();
+}
+function pct(a, b) { return b > 0 ? ((a / b) * 100).toFixed(0) + "%" : "—"; }
+function fmtDuration(totalSeconds) {
+  const mins = Math.round(totalSeconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return remMins ? `${hours}h ${remMins}m` : `${hours}h`;
+}
+function fmtPct(r) { return (r * 100).toFixed(2) + "%"; }
+function sumField(rows, field) { return rows.reduce((acc, r) => acc + (r[field] || 0), 0); }
+
+// ── ISO date utils (local dates only) ──
+function fromISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function toISO(y, m, d) { return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
+function shiftISO(s, deltaDays) { const d = fromISO(s); d.setDate(d.getDate() + deltaDays); return toISO(d.getFullYear(), d.getMonth(), d.getDate()); }
+function todayISO() { const d = new Date(); return toISO(d.getFullYear(), d.getMonth(), d.getDate()); }
+// Every calendar day from start to end inclusive — used for the chart's
+// x-axis so days with zero activity (e.g. a paused campaign) still render
+// as a zero point instead of the chart silently stopping at the last date
+// that happened to have a row.
+function dateRangeArray(startStr, endStr) {
+  const dates = [];
+  for (let d = startStr; d <= endStr; d = shiftISO(d, 1)) dates.push(d);
+  return dates;
+}
+function formatRangeLabel(startStr, endStr) {
+  const short = (s) => { const d = fromISO(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  return `${short(startStr)} – ${short(endStr)}`;
+}
+
+// Tag colors, assigned by palette position — not per code. CS/LM still land
+// on the same blue/green they always have, since they're conventionally the
+// first two angles in sort_order, but nothing is hardcoded to those specific
+// codes anymore now that angles are per-client and staff-editable (see the
+// Angles panel below) instead of a fixed global CS/LM pair.
+const TAG_PALETTE = ["#58a6ff", "#3fb950", "#a371f7", "#e6707a", "#e0a72e", "#2ec5c5"];
+function tagColor(tag, idx) {
+  return TAG_PALETTE[idx % TAG_PALETTE.length];
+}
+
+// ══════════════════════════════════════════════════════════
+//  DASHBOARD (client_outreach_rollups — real data per selected client)
+// ══════════════════════════════════════════════════════════
+let ALL_ROWS = [];
+let globalRows = [];
+// Raw (undeduped) mi_events positive-interest events for the current client —
+// the same source Master Inbox uses (see fetchInboxRows/dedupeByContact
+// below), reused here so "Positive Replies" means the same thing on both
+// pages. Deliberately NOT client_outreach_rollups.opportunities: confirmed
+// (2026-07-12) that Instantly's /campaigns/analytics/daily endpoint —
+// the source outreach-rollup.mjs pulls that field from — undercounts
+// opportunities specifically. Queried Instantly's own non-daily
+// /campaigns/analytics (aggregate) endpoint for the exact campaigns over
+// the identical date range as a same-window check: the daily endpoint summed
+// to 9, the aggregate endpoint said 21, and mi_events (this source)
+// independently also said 21. sent/replies from the daily endpoint were NOT
+// affected (they reconciled exactly against the aggregate endpoint) — this
+// is a real bug in Instantly's daily rollup for this one field, confirmed by
+// three independent sources agreeing against it. See buildDailySums's
+// comment below for the same finding applied to the chart's data.
+let dashboardPositiveEvents = [];
+let MIN_DATE = todayISO();
+let MAX_DATE = todayISO();
+let currentRangeStart = todayISO();
+let currentRangeEnd = todayISO();
+let currentView = "blended";
+let activeSeriesIds = new Set();
+let chartInstance = null;
+const POSITIVE_REPLIES_CEILING_FRACTION = 0.5;
+let pickerAttached = false;
+
+async function fetchDashboardRows(clientId) {
+  const pageSize = 1000;
+  let rows = []; let offset = 0;
+  while (true) {
+    let query = db.from("client_outreach_rollups").select("*")
+      .order("date", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (clientId !== "all") query = query.eq("client_id", clientId);
+    const { data, error } = await query;
+    if (error) { console.error(error); break; }
+    rows = rows.concat(data || []);
+    if (!data || data.length < pageSize) break;
+    offset += pageSize;
+  }
+  return rows;
+}
+
+// This client's angle definitions (client_angles) — staff-editable from the
+// Angles panel below the chart. Used as the view-toggle options and the
+// CS/LM-style card/legend breakdown, always offered even when the current
+// date range has zero rows for one of them yet, instead of silently
+// disappearing whenever data happens to be missing for it. Replaces what
+// used to be a single hardcoded { CS: "Case Study PDF", LM: "Loom" } shared
+// by every client.
+let clientAngles = []; // [{id, name, code, instantly_tag_label, sort_order}]
+
+function angleNameForCode(code) {
+  const a = clientAngles.find((a) => a.code === code);
+  return a ? a.name : code;
+}
+
+async function fetchClientAngles(clientId) {
+  if (clientId === "all") return [];
+  const { data, error } = await db.from("client_angles").select("*").eq("client_id", clientId).order("sort_order");
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+// Fixed, curated set (this client's configured angles) — never derived from
+// whatever's actually in the rollup rows. Rows tagged "General" (campaigns
+// without a recognized tag) still count toward blended totals, they just
+// don't get their own per-tag view/button.
+function outreachTagsIn(rows) {
+  return clientAngles.map((a) => a.code);
+}
+
+// Each blended series keeps its own fixed color (matches the original
+// original dashboard) rather than sharing one flat color — otherwise 1st
+// email / follow-up / positive replies render indistinguishably.
+const BLENDED_COLORS = { "1st_b": "#58a6ff", "followup_b": "#a371f7", "posrep_b": "#3fb950", "bounce_b": "#e6707a" };
+
+function seriesDefs(rows) {
+  const tags = outreachTagsIn(rows);
+  const blended = [
+    { id: "1st_b", label: "1st email · blended", field: "new_leads_contacted", tag: null },
+    { id: "followup_b", label: "Follow-up · blended", field: "follow_up_sent", tag: null },
+    { id: "posrep_b", label: "Positive replies · blended", field: "opportunities", tag: null },
+    { id: "bounce_b", label: "Bounce rate % · blended", field: "bounce_rate", tag: null, isRate: true },
+  ];
+  const perTag = tags.flatMap((tag, idx) => [
+    { id: `1st_${tag}`, label: `1st email · ${tag}`, field: "new_leads_contacted", tag },
+    { id: `followup_${tag}`, label: `Follow-up · ${tag}`, field: "follow_up_sent", tag },
+    { id: `replies_${tag}`, label: `Replies · ${tag}`, field: "replies", tag },
+    { id: `posrep_${tag}`, label: `Positive replies · ${tag}`, field: "opportunities", tag },
+    { id: `bounce_${tag}`, label: `Bounce % · ${tag}`, field: "bounce_rate", tag, isRate: true },
+  ]);
+  return { blended, perTag, tags };
+}
+function seriesForView(view, rows) {
+  const { blended, perTag } = seriesDefs(rows);
+  if (view === "blended") return blended;
+  return perTag.filter((s) => s.tag === view);
+}
+
+// Counts unique contacts (by email, falling back to prospect_id/name) who
+// had at least one positive-interest event within [startStr, endStr]. Filters
+// to the range FIRST, then dedupes within it — different from
+// dedupeByContact (used by Master Inbox), which dedupes across all time and
+// keeps only each contact's single most recent event. That's correct for an
+// all-time inbox list; this is deliberately range-scoped so "42-Day Totals"
+// reflects who replied positively during those 42 days specifically.
+function countUniquePositiveContactsInRange(events, startStr, endStr) {
+  const seen = new Set();
+  let count = 0;
+  for (const e of events) {
+    const d = (e.date || "").slice(0, 10);
+    if (d < startStr || d > endStr) continue;
+    const key = (e.email || e.prospect_id || e.name || "").toLowerCase();
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    count++;
+  }
+  return count;
+}
+
+// client_outreach_rollups.opportunities/unique_opportunities come from
+// Instantly's /campaigns/analytics/daily endpoint, which is confirmed broken
+// for this specific field: queried side by side against Instantly's own
+// non-daily /campaigns/analytics (aggregate) endpoint for the identical
+// campaigns and date range, the daily endpoint's opportunities summed to 9
+// while the aggregate endpoint (and Master Inbox's independent per-email
+// i_status pull) both said 21/26. sent/replies/etc. from the same daily
+// endpoint were NOT affected (they reconciled exactly against the aggregate
+// endpoint) — this is narrowly an opportunities-attribution bug in
+// Instantly's daily rollup, not a wrong-endpoint or wrong-field mistake on
+// our side generally. Still summed/stored here (there's no accurate per-day
+// opportunities source from Instantly to replace it with), but nothing
+// should treat this field's sum as a trustworthy total — see
+// buildPositiveDailyCounts/countUniquePositiveContactsInRange below, which
+// use mi_events (accurate) instead for anything user-facing.
+function buildDailySums(rows, filterTag) {
+  const map = {};
+  for (const r of rows) {
+    if (filterTag && r.tag !== filterTag) continue;
+    if (!map[r.date]) map[r.date] = {};
+    const m = map[r.date];
+    for (const f of ["sent", "new_leads_contacted", "follow_up_sent", "replies", "unique_replies", "opportunities", "unique_opportunities", "bounced"]) {
+      m[f] = (m[f] || 0) + (r[f] || 0);
+    }
+    m.bounce_rate = m.sent > 0 ? m.bounced / m.sent : 0;
+  }
+  return map;
+}
+
+// Accurate per-day positive-reply counts for the blended chart line, from
+// the same mi_events source as the Positive Replies card and Master Inbox —
+// NOT deduped by contact (a time series showing "replies that arrived this
+// day" should count each one, unlike the range-total card which answers
+// "how many distinct people replied positively").
+function buildPositiveDailyCounts(events) {
+  const map = {};
+  for (const e of events) {
+    const d = (e.date || "").slice(0, 10);
+    if (!d) continue;
+    map[d] = (map[d] || 0) + 1;
+  }
+  return map;
+}
+
+function buildCards(rows, posRepCount) {
+  const tags = outreachTagsIn(rows);
+  const total = (f) => sumField(rows, f);
+  const totalTag = (tag, f) => sumField(rows.filter((r) => r.tag === tag), f);
+  const sent = total("sent"), newL = total("new_leads_contacted"), followUp = total("follow_up_sent");
+  // posRep comes from the caller (unique positive-reply contacts in the
+  // selected range, from mi_events) — not from this table's own
+  // `opportunities` field. See dashboardPositiveEvents above for why.
+  const replies = total("replies"), posRep = posRepCount;
+  const totalBounced = total("bounced");
+  const avgBounce = sent > 0 ? totalBounced / sent : 0;
+
+  function tagLine(field, opts = {}) {
+    if (!tags.length) return "";
+    return tags.map((tag, idx) => {
+      const v = totalTag(tag, field);
+      const suffix = opts.pctOf != null ? ` (${pct(v, opts.pctOf)})` : opts.pctShare ? ` (${pct(v, total(field))})` : "";
+      return `<span style="color:${tagColor(tag, idx)}">${tag} ${fmt(v)}${suffix}</span>`;
+    }).join(" · ");
+  }
+  function tagBounce() {
+    if (!tags.length) return "";
+    return tags.map((tag, idx) => {
+      const tRows = rows.filter((r) => r.tag === tag);
+      const tSent = sumField(tRows, "sent"), tBounced = sumField(tRows, "bounced");
+      const rate = tSent > 0 ? tBounced / tSent : 0;
+      return `<span style="color:${tagColor(tag, idx)}">${tag} ${fmtPct(rate)}</span>`;
+    }).join(" · ");
+  }
+
+  return [
+    { label: "Total Emails Sent", value: fmt(sent), sub: tagLine("sent", { pctShare: true }) },
+    { label: "1st Emails (New Leads)", value: fmt(newL), sub: tagLine("new_leads_contacted", { pctOf: sent }) },
+    { label: "Follow-up Emails", value: fmt(followUp), sub: tagLine("follow_up_sent", { pctOf: sent }) },
+    { label: "Replies", value: fmt(replies), sub: tagLine("replies") },
+    // No CS/LM sub-breakdown here: mi_events (the source for posRep) carries
+    // each contact's real Instantly campaign tags, not the CS/LM angle
+    // abbreviation client_outreach_rollups rows use, and the two naming
+    // schemes don't map cleanly onto each other yet. Revisit if that's needed.
+    { label: "Positive Replies", value: fmt(posRep), sub: "unique contacts, this range" },
+    { label: "Avg Bounce Rate", value: fmtPct(avgBounce), sub: tagBounce() },
+  ];
+}
+function renderCards(cards) {
+  document.getElementById("cards-grid").innerHTML = cards.map((c) => `
+    <div class="card">
+      <div class="card-label">${c.label}</div>
+      <div class="card-value">${c.value}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>`).join("");
+}
+
+function renderViewToggle(rows) {
+  const { tags } = seriesDefs(rows);
+  const toggle = document.getElementById("view-toggle");
+  const views = [{ id: "blended", label: "Blended (default)" }, ...tags.map((t) => ({ id: t, label: angleNameForCode(t) }))];
+  if (!views.some((v) => v.id === currentView)) currentView = "blended";
+  toggle.innerHTML = views.map((v) => `<button class="pill ${v.id === currentView ? "active" : ""}" data-view="${v.id}">${v.label}</button>`).join("");
+  toggle.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentView = btn.dataset.view;
+      toggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      activeSeriesIds = new Set(seriesForView(currentView, globalRows).map((s) => s.id));
+      renderLegend();
+      refreshChart();
+    });
+  });
+}
+function renderLegend() {
+  const row = document.getElementById("legend-row");
+  const series = seriesForView(currentView, globalRows);
+  const { tags } = seriesDefs(globalRows);
+  row.innerHTML = series.map((s) => {
+    const color = s.tag ? tagColor(s.tag, tags.indexOf(s.tag)) : BLENDED_COLORS[s.id];
+    return `<span class="legend-pill ${activeSeriesIds.has(s.id) ? "active" : ""}" data-series-id="${s.id}">
+      <span class="dot" style="background:${color}"></span>${s.label}
+    </span>`;
+  }).join("");
+  row.querySelectorAll(".legend-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const id = pill.dataset.seriesId;
+      if (activeSeriesIds.has(id)) { activeSeriesIds.delete(id); pill.classList.remove("active"); }
+      else { activeSeriesIds.add(id); pill.classList.add("active"); }
+      refreshChart();
+    });
+  });
+}
+// When a volume series (1st email / follow-up) is active on the current
+// view, cap the "positive replies" axis so its data max sits at
+// POSITIVE_REPLIES_CEILING_FRACTION of the chart height instead of filling
+// it. Returns undefined (auto-scale) when no volume series is shown, or
+// when there's no replies data to size against.
+function computeY3Max(view, rows, blendedDaily, perTagDaily, blendedPositiveDaily) {
+  const active = seriesForView(view, rows).filter((s) => activeSeriesIds.has(s.id));
+  const volumeShown = active.some((s) => s.id.startsWith("1st_") || s.id.startsWith("followup_"));
+  const posrepSeries = active.filter((s) => s.id.startsWith("posrep_"));
+  if (!volumeShown || posrepSeries.length === 0) return undefined;
+
+  let maxVal = 0;
+  for (const s of posrepSeries) {
+    // posrep_b (blended) is sourced from mi_events (accurate), not
+    // client_outreach_rollups.opportunities (buggy) — see refreshChart.
+    // Per-tag posrep_CS/posrep_LM still use the old field; not fixed yet.
+    if (s.id === "posrep_b") {
+      for (const v of Object.values(blendedPositiveDaily)) maxVal = Math.max(maxVal, v);
+      continue;
+    }
+    const dailyMap = s.tag ? perTagDaily[s.tag] : blendedDaily;
+    for (const day of Object.values(dailyMap)) {
+      maxVal = Math.max(maxVal, day[s.field] || 0);
+    }
+  }
+  if (maxVal === 0) return undefined;
+  return Math.ceil(maxVal / POSITIVE_REPLIES_CEILING_FRACTION);
+}
+
+function refreshChart() {
+  const rows = globalRows;
+  const allDates = dateRangeArray(currentRangeStart, currentRangeEnd);
+  const { tags } = seriesDefs(rows);
+  const blendedDaily = buildDailySums(rows);
+  const perTagDaily = {};
+  for (const t of tags) perTagDaily[t] = buildDailySums(rows, t);
+  const blendedPositiveDaily = buildPositiveDailyCounts(dashboardPositiveEvents);
+  const y3Max = computeY3Max(currentView, rows, blendedDaily, perTagDaily, blendedPositiveDaily);
+
+  const activeSeries = seriesForView(currentView, rows).filter((s) => activeSeriesIds.has(s.id));
+  const datasets = activeSeries.map((s) => {
+    // posrep_b reads from the accurate mi_events-derived map instead of the
+    // buggy client_outreach_rollups.opportunities field every other series
+    // here still uses (see buildDailySums's comment for why).
+    const dailyMap = s.id === "posrep_b" ? null : (s.tag ? perTagDaily[s.tag] : blendedDaily);
+    const color = s.tag ? tagColor(s.tag, tags.indexOf(s.tag)) : BLENDED_COLORS[s.id];
+    return {
+      label: s.label,
+      data: allDates.map((d) => {
+        const v = s.id === "posrep_b" ? (blendedPositiveDaily[d] || 0) : ((dailyMap[d] || {})[s.field] || 0);
+        return s.isRate ? +(v * 100).toFixed(2) : v;
+      }),
+      borderColor: color, backgroundColor: color + "22",
+      borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, tension: 0.3, fill: false,
+      yAxisID: s.isRate ? "y2" : s.id.startsWith("posrep_") ? "y3" : "y1",
+    };
+  });
+
+  if (chartInstance) {
+    chartInstance.data.labels = allDates;
+    chartInstance.data.datasets = datasets;
+    chartInstance.options.scales.y3.max = y3Max;
+    chartInstance.update();
+  } else {
+    const ctx = document.getElementById("main-chart").getContext("2d");
+    chartInstance = new Chart(ctx, {
+      type: "line",
+      data: { labels: allDates, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: "#1c2128", borderColor: "#30363d", borderWidth: 1, titleColor: "#e6edf3", bodyColor: "#8b949e" },
+        },
+        scales: {
+          x: { ticks: { color: "#8b949e", maxTicksLimit: 10, font: { size: 11 } }, grid: { color: "#21262d" } },
+          y1: { type: "linear", position: "left", ticks: { color: "#8b949e", font: { size: 11 }, callback: (v) => v >= 1000 ? (v / 1000).toFixed(0) + "k" : v }, grid: { color: "#21262d" } },
+          y2: { type: "linear", position: "right", min: 0, max: 100, ticks: { color: "#e6707a", font: { size: 11 }, stepSize: 10, callback: (v) => v + "%" }, grid: { drawOnChartArea: false } },
+          // Separate auto-scaled axis for low-magnitude reply counts (e.g.
+          // positive replies) — sharing y1 with send-volume series (hundreds
+          // to thousands) made them render as an invisible flat line at 0.
+          y3: { type: "linear", position: "right", beginAtZero: true, max: y3Max, ticks: { color: "#3fb950", font: { size: 11 }, precision: 0 }, grid: { drawOnChartArea: false } },
+        },
+      },
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  DASHBOARD — LinkedIn module (client_linkedin_rollups, HeyReach/Aimfox)
+//  Same date range as the email module above, no view toggle (no CS/LM-
+//  style angle split exists in client_linkedin_rollups), single blended
+//  chart with legend-pill show/hide per series.
+// ══════════════════════════════════════════════════════════
+let ALL_LI_ROWS = [];
+let liGlobalRows = [];
+let liActiveSeriesIds = new Set();
+let liChartInstance = null;
+
+function buildLiCards(rows) {
+  const total = (f) => sumField(rows, f);
+  const connSent = total("connections_sent"), connAcc = total("connections_accepted");
+  const dms = total("dms_sent"), replies = total("replies"), positive = total("positive");
+  const acceptRate = connSent > 0 ? connAcc / connSent : 0;
+  const replyRate = dms > 0 ? replies / dms : 0;
+
+  return [
+    { label: "Connection Requests Sent", value: fmt(connSent), sub: "" },
+    { label: "Connections Accepted", value: fmt(connAcc), sub: `${fmtPct(acceptRate)} acceptance rate` },
+    { label: "DMs Sent", value: fmt(dms), sub: "" },
+    { label: "Replies", value: fmt(replies), sub: `${fmtPct(replyRate)} reply rate` },
+    { label: "Positive Replies", value: fmt(positive), sub: replies ? `${pct(positive, replies)} of replies` : "" },
+    // Same "X : 1" reading already used for this metric in the Campaigns tab
+    // (linkedinPositiveReplyRate) — kept consistent rather than inventing a
+    // second way to express the same ratio.
+    { label: "Positive Reply Rate", value: linkedinPositiveReplyRate(dms, positive), sub: "" },
+  ];
+}
+function renderLiCards(cards) {
+  document.getElementById("li-cards-grid").innerHTML = cards.map((c) => `
+    <div class="card">
+      <div class="card-label">${c.label}</div>
+      <div class="card-value">${c.value}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>`).join("");
+}
+
+const LI_SERIES_COLORS = { conn_sent: "#58a6ff", dms_sent: "#a371f7", replies: "#e0a72e", positive: "#3fb950" };
+function liSeriesDefs() {
+  return [
+    { id: "conn_sent", label: "Conn. Sent", field: "connections_sent" },
+    { id: "dms_sent", label: "DMs Sent", field: "dms_sent" },
+    { id: "replies", label: "Replies", field: "replies" },
+    { id: "positive", label: "Positive replies", field: "positive" },
+  ];
+}
+function buildLiDailySums(rows) {
+  const map = {};
+  for (const r of rows) {
+    if (!map[r.date]) map[r.date] = {};
+    const m = map[r.date];
+    for (const f of ["connections_sent", "connections_accepted", "dms_sent", "replies", "positive"]) {
+      m[f] = (m[f] || 0) + (r[f] || 0);
+    }
+  }
+  return map;
+}
+function renderLiLegend() {
+  const row = document.getElementById("li-legend-row");
+  const series = liSeriesDefs();
+  row.innerHTML = series.map((s) => `
+    <span class="legend-pill ${liActiveSeriesIds.has(s.id) ? "active" : ""}" data-series-id="${s.id}">
+      <span class="dot" style="background:${LI_SERIES_COLORS[s.id]}"></span>${s.label}
+    </span>`).join("");
+  row.querySelectorAll(".legend-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const id = pill.dataset.seriesId;
+      if (liActiveSeriesIds.has(id)) { liActiveSeriesIds.delete(id); pill.classList.remove("active"); }
+      else { liActiveSeriesIds.add(id); pill.classList.add("active"); }
+      refreshLiChart();
+    });
+  });
+}
+function refreshLiChart() {
+  const allDates = dateRangeArray(currentRangeStart, currentRangeEnd);
+  const dailyMap = buildLiDailySums(liGlobalRows);
+  const series = liSeriesDefs().filter((s) => liActiveSeriesIds.has(s.id));
+
+  // Same treatment as the email chart's y3: positive-reply counts are an
+  // order of magnitude smaller than connection/DM volume, so they get their
+  // own auto-scaled right axis instead of rendering as a flat line at 0.
+  let posMax = 0;
+  for (const day of Object.values(dailyMap)) posMax = Math.max(posMax, day.positive || 0);
+  const y3Max = posMax > 0 ? Math.ceil(posMax / POSITIVE_REPLIES_CEILING_FRACTION) : undefined;
+
+  const datasets = series.map((s) => {
+    const color = LI_SERIES_COLORS[s.id];
+    return {
+      label: s.label,
+      data: allDates.map((d) => (dailyMap[d] || {})[s.field] || 0),
+      borderColor: color, backgroundColor: color + "22",
+      borderWidth: 2, pointRadius: 2, pointHoverRadius: 5, tension: 0.3, fill: false,
+      yAxisID: s.id === "positive" ? "y3" : "y1",
+    };
+  });
+
+  if (liChartInstance) {
+    liChartInstance.data.labels = allDates;
+    liChartInstance.data.datasets = datasets;
+    liChartInstance.options.scales.y3.max = y3Max;
+    liChartInstance.update();
+  } else {
+    const ctx = document.getElementById("li-main-chart").getContext("2d");
+    liChartInstance = new Chart(ctx, {
+      type: "line",
+      data: { labels: allDates, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: "#1c2128", borderColor: "#30363d", borderWidth: 1, titleColor: "#e6edf3", bodyColor: "#8b949e" },
+        },
+        scales: {
+          x: { ticks: { color: "#8b949e", maxTicksLimit: 10, font: { size: 11 } }, grid: { color: "#21262d" } },
+          y1: { type: "linear", position: "left", ticks: { color: "#8b949e", font: { size: 11 }, callback: (v) => v >= 1000 ? (v / 1000).toFixed(0) + "k" : v }, grid: { color: "#21262d" } },
+          y3: { type: "linear", position: "right", beginAtZero: true, max: y3Max, ticks: { color: "#3fb950", font: { size: 11 }, precision: 0 }, grid: { drawOnChartArea: false } },
+        },
+      },
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  DASHBOARD — connected tools (client_integrations): drives the "Pulled
+//  from X" subtitle, shows/hides the email/LinkedIn modules depending on
+//  what's actually connected, and (staff only) the Connected Tools panel
+//  used to add/remove a tool.
+// ══════════════════════════════════════════════════════════
+const EMAIL_TOOLS = new Set(["instantly", "plusvibe"]);
+const LINKEDIN_TOOLS = new Set(["aimfox", "heyreach"]);
+
+async function loadConnectedTools(clientId) {
+  let query = db.from("client_integrations").select("tool, enabled, last_synced_at").eq("enabled", true);
+  if (clientId !== "all") query = query.eq("client_id", clientId);
+  const { data, error } = await query;
+  const rows = error ? [] : (data || []);
+
+  const subtitleEl = document.getElementById("dash-source-subtitle");
+  if (!rows.length) {
+    subtitleEl.textContent = "No tools connected yet.";
+  } else {
+    const tools = [...new Set(rows.map((r) => TOOL_LABEL[r.tool] || r.tool))];
+    const lastPull = rows.map((r) => r.last_synced_at).filter(Boolean).sort().pop();
+    subtitleEl.textContent = `Pulled from ${tools.join(", ")} · Last pull ${lastPull ? formatLastPull(lastPull) : "—"}`;
+  }
+
+  const hasEmail = rows.some((r) => EMAIL_TOOLS.has(r.tool));
+  const hasLinkedIn = rows.some((r) => LINKEDIN_TOOLS.has(r.tool));
+  document.getElementById("email-module").style.display = hasEmail ? "" : "none";
+  document.getElementById("linkedin-module").style.display = hasLinkedIn ? "" : "none";
+  document.getElementById("no-tools-empty-state").style.display = (!hasEmail && !hasLinkedIn) ? "" : "none";
+
+  if (IS_STAFF) await loadConnectedToolsPanel(clientId);
+}
+
+async function loadConnectedToolsPanel(clientId) {
+  const panel = document.getElementById("connected-tools-panel");
+  // Tool connections are per-client — nothing sensible to manage from the
+  // "All Clients" view, so the panel just stays hidden there.
+  if (clientId === "all") { panel.style.display = "none"; return; }
+  panel.style.display = "";
+
+  const { data, error } = await db.from("client_integrations")
+    .select("tool, enabled, last_synced_at")
+    .eq("client_id", clientId)
+    .eq("enabled", true);
+  renderConnectedToolsList(clientId, error ? [] : (data || []));
+}
+
+// Tools that exist as a connectable option (client_integrations allows
+// them, the "+ Add tool" dropdown lists them) but have no rollup pipeline
+// built yet — connecting one is real (the key is saved), but nothing will
+// actually pull data anywhere until a *-rollup.mjs is built for it, same
+// as heyreach-rollup.mjs did for HeyReach. Surfaced as a warning right on
+// the row instead of failing silently, since "I added the key and nothing
+// happened" is otherwise indistinguishable from a real bug.
+const UNCONFIGURED_TOOLS = new Set(["plusvibe", "aimfox"]);
+
+function renderConnectedToolsList(clientId, rows) {
+  const list = document.getElementById("ct-list");
+  if (!rows.length) {
+    list.innerHTML = `<div class="empty-note">No tools connected for ${escapeHtml(clientNameFor(clientId))} yet.</div>`;
+  } else {
+    list.innerHTML = rows.map((r) => {
+      const label = TOOL_LABEL[r.tool] || r.tool;
+      const warning = UNCONFIGURED_TOOLS.has(r.tool)
+        ? `<div class="ct-row-warning">WARNING: ${escapeHtml(label)} has not been configured on this dashboard yet. Configure ${escapeHtml(label)} in Claude Code before deploying. And confirm it is syncing correctly across Dashboard, Master Inbox, and Campaigns.</div>`
+        : "";
+      return `
+      <div>
+        <div class="ct-row">
+          <div>
+            <span class="ct-row-name">${escapeHtml(label)}</span>
+            <span class="ct-row-meta"> · ${r.last_synced_at ? "Last pull " + formatLastPull(r.last_synced_at) : "Not pulled yet"}</span>
+          </div>
+          <button class="btn" type="button" data-ct-disconnect="${escapeHtml(r.tool)}">Disconnect</button>
+        </div>
+        ${warning}
+      </div>`;
+    }).join("");
+  }
+  list.querySelectorAll("[data-ct-disconnect]").forEach((btn) => {
+    btn.addEventListener("click", () => saveClientIntegration(clientId, "disconnect", btn.dataset.ctDisconnect, null));
+  });
+}
+
+async function saveClientIntegration(clientId, action, tool, apiKey) {
+  const res = await fetch("/.netlify/functions/save-client-integration", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+    body: JSON.stringify({ client_id: clientId, action, tool, api_key: apiKey }),
+  }).catch(() => null);
+  if (!res || !res.ok) return false;
+  await loadConnectedTools(clientId);
+  return true;
+}
+
+let ctFormAttached = false;
+function initConnectedToolsForm() {
+  if (ctFormAttached) return;
+  ctFormAttached = true;
+  const addBtn = document.getElementById("ct-add-btn");
+  const form = document.getElementById("ct-add-form");
+  const cancelBtn = document.getElementById("ct-cancel-btn");
+  const saveBtn = document.getElementById("ct-save-btn");
+  const keyInput = document.getElementById("ct-key-input");
+  const toolSelect = document.getElementById("ct-tool-select");
+  const status = document.getElementById("ct-status");
+
+  addBtn.addEventListener("click", () => {
+    form.style.display = form.style.display === "none" ? "flex" : "none";
+    status.textContent = "";
+  });
+  cancelBtn.addEventListener("click", () => {
+    form.style.display = "none";
+    keyInput.value = "";
+    status.textContent = "";
+  });
+  saveBtn.addEventListener("click", async () => {
+    const apiKey = keyInput.value.trim();
+    if (!apiKey) {
+      status.textContent = "Paste an API key first.";
+      status.className = "ct-status error";
+      return;
+    }
+    saveBtn.disabled = true;
+    status.textContent = "Saving…";
+    status.className = "ct-status";
+    const ok = await saveClientIntegration(currentClientId, "connect", toolSelect.value, apiKey);
+    saveBtn.disabled = false;
+    if (ok) {
+      keyInput.value = "";
+      form.style.display = "none";
+      status.textContent = "";
+    } else {
+      status.textContent = "Save failed — try again.";
+      status.className = "ct-status error";
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  DASHBOARD — Angles editor (client_angles), staff-only, below the chart.
+//  Trigger is a plain "Edit Angles" link (matching the Campaign Log's "How
+//  to review campaigns" link style), not a button — opens the full editing
+//  table inline underneath it.
+// ══════════════════════════════════════════════════════════
+let anglesInstantlyTags = null; // null = not fetched yet for this client; [] = fetched, none available
+let anglesEditRows = [];
+
+function closeAnglesPanel() {
+  document.getElementById("angles-panel").style.display = "none";
+  anglesInstantlyTags = null;
+  anglesEditRows = [];
+  document.getElementById("angles-status").textContent = "";
+}
+
+function angleTagOptionsHtml(selected) {
+  const labels = new Set((anglesInstantlyTags || []).map((t) => t.label));
+  // Keep the row's current value selectable even if it's no longer among
+  // this client's live Instantly tags (deleted/renamed there since this
+  // angle was last saved) — silently dropping it would look like data loss.
+  if (selected) labels.add(selected);
+  const options = [`<option value="">— pick a tag —</option>`].concat(
+    [...labels].sort().map((l) => `<option value="${escapeHtml(l)}" ${l === selected ? "selected" : ""}>${escapeHtml(l)}</option>`)
+  );
+  return options.join("");
+}
+
+function renderAnglesTable() {
+  const tbody = document.getElementById("angles-tbody");
+  tbody.innerHTML = anglesEditRows.map((row, i) => `
+    <tr>
+      <td><input class="a-input" data-field="name" data-idx="${i}" value="${escapeHtml(row.name)}" placeholder="e.g. Case Study PDF"></td>
+      <td><input class="a-input code" data-field="code" data-idx="${i}" value="${escapeHtml(row.code)}" maxlength="2" placeholder="CS"></td>
+      <td><select class="a-select ${row.instantly_tag_label ? "" : "unmapped"}" data-field="instantly_tag_label" data-idx="${i}">${angleTagOptionsHtml(row.instantly_tag_label)}</select></td>
+      <td><button class="a-remove" type="button" data-remove="${i}">✕</button></td>
+    </tr>`).join("");
+
+  tbody.querySelectorAll("[data-field]").forEach((el) => {
+    el.addEventListener("input", () => {
+      const idx = parseInt(el.dataset.idx, 10);
+      anglesEditRows[idx][el.dataset.field] = el.value;
+      if (el.dataset.field === "instantly_tag_label") el.classList.toggle("unmapped", !el.value);
+    });
+  });
+  tbody.querySelectorAll("[data-remove]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      anglesEditRows.splice(parseInt(btn.dataset.remove, 10), 1);
+      renderAnglesTable();
+    });
+  });
+
+  const unmapped = anglesEditRows.filter((r) => !r.instantly_tag_label);
+  const status = document.getElementById("angles-status");
+  status.textContent = unmapped.length
+    ? `${unmapped.map((r) => r.name || "Untitled").join(", ")} ${unmapped.length === 1 ? "needs" : "need"} a tag before it'll show up in the totals.`
+    : "";
+  status.className = "angles-status" + (unmapped.length ? " error" : "");
+}
+
+async function openAnglesPanel() {
+  const panel = document.getElementById("angles-panel");
+  if (panel.style.display !== "none") { closeAnglesPanel(); return; }
+
+  anglesEditRows = clientAngles.map((a) => ({ name: a.name, code: a.code, instantly_tag_label: a.instantly_tag_label }));
+  panel.style.display = "";
+  renderAnglesTable();
+
+  if (anglesInstantlyTags === null) {
+    const res = await fetch(`/.netlify/functions/list-instantly-tags?client_id=${currentClientId}`, {
+      headers: { "x-client-token": CLIENT_TOKEN },
+    }).catch(() => null);
+    anglesInstantlyTags = (res && res.ok) ? (await res.json()).tags : [];
+    renderAnglesTable();
+  }
+}
+
+// Re-renders everything that depends on clientAngles, without touching the
+// selected date range (unlike applyRange, which also resets the range label).
+function reRenderAfterAnglesChange() {
+  const posRepCount = countUniquePositiveContactsInRange(dashboardPositiveEvents, currentRangeStart, currentRangeEnd);
+  renderCards(buildCards(globalRows, posRepCount));
+  renderViewToggle(globalRows);
+  activeSeriesIds = new Set(seriesForView(currentView, globalRows).map((s) => s.id));
+  renderLegend();
+  refreshChart();
+}
+
+let anglesPanelAttached = false;
+function initAnglesPanel() {
+  document.getElementById("angles-trigger-row").style.display = IS_STAFF ? "" : "none";
+  if (anglesPanelAttached) return;
+  anglesPanelAttached = true;
+
+  document.getElementById("edit-angles-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    openAnglesPanel();
+  });
+  document.getElementById("angles-add-btn").addEventListener("click", () => {
+    anglesEditRows.push({ name: "", code: "", instantly_tag_label: "" });
+    renderAnglesTable();
+  });
+  document.getElementById("angles-save-btn").addEventListener("click", async () => {
+    const status = document.getElementById("angles-status");
+    const names = anglesEditRows.map((r) => r.name.trim());
+    const codes = anglesEditRows.map((r) => r.code.trim().toUpperCase());
+    if (names.some((n) => !n) || codes.some((c) => !c)) {
+      status.textContent = "Every angle needs a name and a code.";
+      status.className = "angles-status error";
+      return;
+    }
+    if (new Set(codes).size !== codes.length) {
+      status.textContent = "Angle codes must be unique.";
+      status.className = "angles-status error";
+      return;
+    }
+    const saveBtn = document.getElementById("angles-save-btn");
+    saveBtn.disabled = true;
+    status.textContent = "Saving…";
+    status.className = "angles-status";
+    const res = await fetch("/.netlify/functions/save-client-angles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+      body: JSON.stringify({ client_id: currentClientId, angles: anglesEditRows }),
+    }).catch(() => null);
+    saveBtn.disabled = false;
+    if (!res || !res.ok) {
+      status.textContent = "Save failed — try again.";
+      status.className = "angles-status error";
+      return;
+    }
+    clientAngles = await fetchClientAngles(currentClientId);
+    closeAnglesPanel();
+    reRenderAfterAnglesChange();
+  });
+}
+
+function applyRange(startStr, endStr, opts = {}) {
+  currentRangeStart = startStr;
+  currentRangeEnd = endStr;
+  globalRows = ALL_ROWS.filter((r) => r.date >= startStr && r.date <= endStr);
+  const posRepCount = countUniquePositiveContactsInRange(dashboardPositiveEvents, startStr, endStr);
+  renderCards(buildCards(globalRows, posRepCount));
+  renderViewToggle(globalRows);
+  activeSeriesIds = new Set(seriesForView(currentView, globalRows).map((s) => s.id));
+  renderLegend();
+  refreshChart();
+
+  liGlobalRows = ALL_LI_ROWS.filter((r) => r.date >= startStr && r.date <= endStr);
+  renderLiCards(buildLiCards(liGlobalRows));
+  liActiveSeriesIds = new Set(liSeriesDefs().map((s) => s.id));
+  renderLiLegend();
+  refreshLiChart();
+
+  document.getElementById("date-range-label").textContent = formatRangeLabel(startStr, endStr);
+  document.getElementById("totals-label").textContent = opts.days ? `${opts.days}-Day Totals` : "Custom Range Totals";
+  document.getElementById("li-totals-label").textContent = opts.days ? `${opts.days}-Day LinkedIn Totals` : "Custom Range LinkedIn Totals";
+}
+
+// Picker state (module-level; reset per client, listeners attached once)
+let tempStart, tempEnd, viewYear, viewMonth;
+
+function renderCalendar() {
+  const monthLabel = document.getElementById("cal-month-label");
+  const grid = document.getElementById("cal-grid");
+  const prevBtn = document.getElementById("cal-prev");
+  const nextBtn = document.getElementById("cal-next");
+  const applyBtn = document.getElementById("cal-apply");
+  const minD = fromISO(MIN_DATE);
+  const endD = fromISO(MAX_DATE);
+
+  monthLabel.textContent = new Date(viewYear, viewMonth, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
+  const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push("<span></span>");
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = toISO(viewYear, viewMonth, d);
+    const disabled = dateStr < MIN_DATE || dateStr > MAX_DATE;
+    let cls = "cal-day";
+    if (disabled) cls += " disabled";
+    else if (dateStr === tempStart || dateStr === tempEnd) cls += " range-end";
+    else if (tempStart && tempEnd && dateStr > tempStart && dateStr < tempEnd) cls += " in-range";
+    cells.push(`<span class="${cls}" data-date="${disabled ? "" : dateStr}">${d}</span>`);
+  }
+  grid.innerHTML = cells.join("");
+
+  prevBtn.disabled = viewYear < minD.getFullYear() || (viewYear === minD.getFullYear() && viewMonth <= minD.getMonth());
+  nextBtn.disabled = viewYear > endD.getFullYear() || (viewYear === endD.getFullYear() && viewMonth >= endD.getMonth());
+  applyBtn.disabled = !(tempStart && tempEnd);
+}
+function dayClick(dateStr) {
+  if (!dateStr) return;
+  if (!tempStart || (tempStart && tempEnd)) { tempStart = dateStr; tempEnd = null; }
+  else if (dateStr < tempStart) { tempStart = dateStr; }
+  else { tempEnd = dateStr; }
+  document.querySelectorAll(".range-preset-item").forEach((i) => i.classList.remove("active"));
+  renderCalendar();
+}
+
+function resetPickerToDefault() {
+  // A true rolling 42 days ending today — matches the "42-Day Totals" label
+  // and the same math the preset buttons use, rather than the full
+  // MIN_DATE..MAX_DATE span (which is a different, unrelated length and
+  // was mislabeled "42-Day Totals" regardless of its actual span).
+  const startStr = shiftISO(MAX_DATE, -41);
+  tempStart = startStr; tempEnd = MAX_DATE;
+  const endD = fromISO(MAX_DATE);
+  viewYear = endD.getFullYear(); viewMonth = endD.getMonth();
+  document.querySelectorAll(".range-preset-item").forEach((i) => i.classList.remove("active"));
+  const defaultPreset = document.querySelector('.range-preset-item[data-days="42"]');
+  if (defaultPreset) defaultPreset.classList.add("active");
+  renderCalendar();
+  applyRange(startStr, MAX_DATE, { days: 42 });
+}
+
+function initDateRangePicker() {
+  if (pickerAttached) return;
+  pickerAttached = true;
+  const picker = document.getElementById("date-range-picker");
+  const btn = document.getElementById("date-range-btn");
+  const presetItems = document.querySelectorAll(".range-preset-item");
+  const prevBtn = document.getElementById("cal-prev");
+  const nextBtn = document.getElementById("cal-next");
+  const applyBtn = document.getElementById("cal-apply");
+  const grid = document.getElementById("cal-grid");
+
+  btn.addEventListener("click", (e) => { e.stopPropagation(); picker.classList.toggle("open"); });
+  // Clicking a calendar day closed the picker on every single click, making
+  // the picker look completely broken (confirmed 2026-07-12): dayClick ->
+  // renderCalendar() replaces grid.innerHTML synchronously while the click
+  // event is still bubbling, which detaches the exact DOM node the user just
+  // clicked. By the time this document-level listener ran, e.target was that
+  // now-detached node, so picker.contains(e.target) came back false — "click
+  // was outside the picker" — even though the click was squarely on a cell
+  // inside it. e.composedPath() is captured at dispatch time and is immune
+  // to DOM mutations that happen afterward during bubbling, unlike
+  // picker.contains(e.target), so use that instead.
+  document.addEventListener("click", (e) => { if (!e.composedPath().includes(picker)) picker.classList.remove("open"); });
+
+  grid.addEventListener("click", (e) => {
+    const el = e.target.closest(".cal-day:not(.disabled)");
+    if (!el) return;
+    dayClick(el.dataset.date);
+  });
+
+  presetItems.forEach((item) => {
+    item.addEventListener("click", () => {
+      const days = parseInt(item.dataset.days, 10);
+      const endStr = MAX_DATE;
+      const startStr = shiftISO(MAX_DATE, -(days - 1));
+      tempStart = startStr; tempEnd = endStr;
+      presetItems.forEach((i) => i.classList.remove("active"));
+      item.classList.add("active");
+      const d = fromISO(endStr);
+      viewYear = d.getFullYear(); viewMonth = d.getMonth();
+      renderCalendar();
+      applyRange(startStr, endStr, { days });
+      picker.classList.remove("open");
+    });
+  });
+
+  prevBtn.addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
+  nextBtn.addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
+  applyBtn.addEventListener("click", () => {
+    if (!tempStart || !tempEnd) return;
+    const startStr = tempStart < tempEnd ? tempStart : tempEnd;
+    const endStr = tempStart < tempEnd ? tempEnd : tempStart;
+    document.querySelectorAll(".range-preset-item").forEach((i) => i.classList.remove("active"));
+    applyRange(startStr, endStr, {});
+    picker.classList.remove("open");
+  });
+}
+
+async function loadDashboardForClient(clientId) {
+  initDateRangePicker();
+  initConnectedToolsForm();
+  initAnglesPanel();
+  ALL_ROWS = await fetchDashboardRows(clientId);
+  ALL_LI_ROWS = await fetchLinkedInCampaignRows(clientId);
+  dashboardPositiveEvents = await fetchInboxRows(clientId);
+  clientAngles = await fetchClientAngles(clientId);
+  closeAnglesPanel();
+  await loadConnectedTools(clientId);
+  // Earliest date across BOTH channels — a client connected only to
+  // HeyReach (no email tool at all) must still get a sensible MIN_DATE from
+  // their LinkedIn history, not fall back to "no data, use today" just
+  // because ALL_ROWS (email) happens to be empty for them.
+  const allDates = [...new Set([...ALL_ROWS.map((r) => r.date), ...ALL_LI_ROWS.map((r) => r.date)])].sort();
+  // MAX_DATE is always today, not the last date that happens to have a row
+  // — a paused campaign or a lapse in real activity shouldn't make the
+  // calendar/chart look stuck in the past instead of showing zeros up to now.
+  // The dashboard does not require a client's campaigns to be actively
+  // sending to be considered accurate/up to date: any date between MIN_DATE
+  // and MAX_DATE with no matching row is expected to render as zero (see
+  // dateRangeArray/buildDailySums below), not as missing or broken.
+  MAX_DATE = todayISO();
+  // MIN_DATE is the earliest date we actually have a row for — i.e. the
+  // earliest day any campaign for this client ever sent anything, per
+  // Instantly. Unlike a mid-range gap (zero activity, still a valid date —
+  // handled by the zero-fill above), a date before MIN_DATE has no meaning
+  // to show as zero: the client's outreach simply hadn't started yet, so
+  // there's nothing there, real or zero. This is why the calendar disables
+  // dates before MIN_DATE rather than zero-filling them too.
+  if (allDates.length) {
+    MIN_DATE = allDates[0];
+  } else {
+    MIN_DATE = todayISO();
+  }
+  resetPickerToDefault();
+}
+
+// ══════════════════════════════════════════════════════════
+//  MASTER INBOX (mi_events — real data per selected client)
+// ══════════════════════════════════════════════════════════
+const STATUS_LABEL = { positive: "Positive", neutral: "Neutral", objection: "Objection", unsub: "Unsubscribed", referral: "Referral" };
+let inboxRows = [];
+let inboxFilter = "all";
+
+// ══════════════════════════════════════════════════════════
+//  Connected-tool / last-pull subtitle — shared by Master Inbox and
+//  Campaigns (Dashboard has its own copy of this same query, worded
+//  slightly differently — see loadConnectedTools). All three read the
+//  same client_integrations rows through the same TOOL_LABEL map, so a
+//  tool connected via Dashboard's "+ Add tool" form shows up on all
+//  three subtitles automatically — no per-surface code change needed.
+// ══════════════════════════════════════════════════════════
+const TOOL_LABEL = { instantly: "Instantly", plusvibe: "Plusvibe", aimfox: "Aimfox", heyreach: "HeyReach", underfive: "Underfive.ai" };
+
+function formatLastPull(iso) {
+  const d = new Date(iso);
+  const datePart = d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "America/New_York" }).replace(/\//g, ".");
+  const timePart = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "America/New_York" }).replace(" ", "");
+  return `${datePart} ${timePart} EST`;
+}
+
+async function fetchToolsSubtitleText(clientId) {
+  let query = db.from("client_integrations").select("tool, last_synced_at, enabled").eq("enabled", true);
+  if (clientId !== "all") query = query.eq("client_id", clientId);
+  const { data, error } = await query;
+  if (error || !data || !data.length) return "No tools connected yet.";
+  const tools = [...new Set(data.map((r) => TOOL_LABEL[r.tool] || r.tool))];
+  const lastPull = data.map((r) => r.last_synced_at).filter(Boolean).sort().pop();
+  return `Data pulled from ${tools.join(", ")} · Last pull ${lastPull ? formatLastPull(lastPull) : "—"}`;
+}
+
+async function updateMiSourceSubtitle(clientId) {
+  document.getElementById("mi-source-subtitle").textContent = await fetchToolsSubtitleText(clientId);
+}
+
+async function updateCampSourceSubtitle(clientId) {
+  document.getElementById("camp-source-subtitle").textContent = await fetchToolsSubtitleText(clientId);
+}
+
+// Mirrors Dashboard's hasLinkedIn gating (loadConnectedTools/LINKEDIN_TOOLS)
+// so the LinkedIn Campaign table only shows for a client actually connected
+// to Aimfox or HeyReach — same as it already works on Dashboard, just not
+// wired up on Campaigns until now. "all" checks across every client, same
+// semantics as loadConnectedTools's own "all" handling.
+async function clientHasLinkedInTool(clientId) {
+  let query = db.from("client_integrations").select("tool").eq("enabled", true).in("tool", [...LINKEDIN_TOOLS]);
+  if (clientId !== "all") query = query.eq("client_id", clientId);
+  const { data, error } = await query;
+  return !error && !!data && data.length > 0;
+}
+
+function mapLabelToStatus(labelNames) {
+  const labels = (labelNames || []).map((l) => (l || "").toLowerCase());
+  if (labels.some((l) => l.includes("interested") || l.includes("positive") || l.includes("lead"))) return "positive";
+  if (labels.some((l) => l.includes("objection"))) return "objection";
+  if (labels.some((l) => l.includes("unsub") || l.includes("dnc"))) return "unsub";
+  if (labels.some((l) => l.includes("referral") || l.includes("forward"))) return "referral";
+  return "neutral";
+}
+
+const FOLLOWUP_REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const FOLLOWUP_MAX_SENDS = 5; // 1 initial reply + 4 follow-up nudges
+// Time-based trigger, count-based cap — recomputed against the current
+// clock on every render, not baked in at pipeline-run time, so a reply
+// crossing the 24h mark shows up immediately rather than waiting for the
+// next daily pull. Uses whichever activity is most recent: our own reply
+// (last_reply_at) or a manual "Handled" click (handled_at) — a manual
+// click always resets the clock, even when the underlying reply is old.
+// Stays flagged every 24h until follow_up_count reaches FOLLOWUP_MAX_SENDS
+// (each "Handled" click, whether auto-detected via Instantly or manual,
+// increments it by 1) — then it quietly stops nagging and reads as
+// "handled" again, regardless of how much time has passed.
+function needsFollowup(r) {
+  if (!r.seen) return false;
+  if ((r.follow_up_count || 0) >= FOLLOWUP_MAX_SENDS) return false;
+  const lastReplyAt = r.custom_fields && r.custom_fields.last_reply_at;
+  const candidates = [lastReplyAt, r.handled_at].filter(Boolean).map((t) => new Date(t).getTime());
+  if (!candidates.length) return false;
+  const elapsed = Date.now() - Math.max(...candidates);
+  return elapsed > FOLLOWUP_REMINDER_INTERVAL_MS;
+}
+function replyState(r) {
+  if (!r.seen) return "needs_reply";
+  if (needsFollowup(r)) return "needs_followup";
+  return "handled";
+}
+
+async function fetchInboxRows(clientId) {
+  let query = db.from("mi_events").select("*")
+    .order("date", { ascending: false })
+    .limit(300);
+  if (clientId !== "all") query = query.eq("client_id", clientId);
+  const { data, error } = await query;
+  if (error) { console.error(error); return []; }
+  // Three sources feed mi_events: the Master Inbox tool's webhook (event_type
+  // containing "incoming"; exact casing unknown, matched loosely), Instantly's
+  // own opportunity pull ("instantly_opportunity"), and HeyReach's webhook
+  // ("heyreach_message_reply_received" etc). "reply" is what admits the
+  // HeyReach rows. Diagnostic capture rows ("heyreach_capture_*") are
+  // deliberately excluded: they exist to inspect payload shape, not to be worked.
+  return (data || []).filter((r) => {
+    const t = (r.event_type || "").toLowerCase().replace(/[\s_-]/g, "");
+    if (t.includes("capture")) return false;
+    return t.includes("incoming") || t.includes("opportunity") || t.includes("reply");
+  });
+}
+
+function renderInbox() {
+  const showClientCol = currentClientId === "all";
+  const headerRow = document.getElementById("inbox-header-row");
+  headerRow.innerHTML = showClientCol
+    ? `<th>Date</th><th>Client</th><th>Contact</th><th>Campaign</th><th>Reply</th><th></th>`
+    : `<th>Date</th><th>Contact</th><th>Campaign</th><th>Reply</th><th></th>`;
+
+  const tbody = document.getElementById("inbox-tbody");
+  const filtered = inboxRows.filter((r) => {
+    if (inboxFilter === "all") return true;
+    if (inboxFilter === "needs") return replyState(r) === "needs_reply";
+    if (inboxFilter === "followup") return replyState(r) === "needs_followup";
+    if (inboxFilter === "handled") return replyState(r) === "handled";
+    return true;
+  });
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="${showClientCol ? 6 : 5}" class="empty-note">${inboxRows.length ? "No replies in this view." : "No replies yet for " + clientNameFor(currentClientId) + "."}</td></tr>`;
+  } else {
+    tbody.innerHTML = filtered.map((r) => {
+      const status = mapLabelToStatus(r.label_names);
+      const name = r.name || `${r.first_name || ""} ${r.last_name || ""}`.trim() || "Unknown";
+      const dateStr = new Date(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const clientCell = showClientCol ? `<td class="cell-muted">${clientNameFor(r.client_id)}</td>` : "";
+      const ccEmails = (r.custom_fields && r.custom_fields.cc_emails) || [];
+      const emailRow = r.email
+        ? `<div class="contact-email-row">
+            <span class="contact-email">${r.email}</span>
+            <button class="copy-email-btn" type="button" data-email="${r.email}" title="Copy email" aria-label="Copy email address">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>`
+        : "";
+      const ccRow = ccEmails.length ? `<div class="cell-muted cc-line">CC: ${ccEmails.join(", ")}</div>` : "";
+      const state = replyState(r);
+      const replyBtn = `<a class="btn" href="${r.thread_url || "https://app.instantly.ai/app/unibox"}" target="_blank" rel="noopener">Reply</a>`;
+      // "Handled" stays clickable from either needs_reply or needs_followup —
+      // re-affirming it from a stale follow-up resets the 48h clock. It only
+      // goes inert once genuinely fresh (state === "handled").
+      const handledBtn = state === "handled"
+        ? `<span class="btn" style="opacity:0.4; cursor:default;">Handled</span>`
+        : `<button class="btn mark-handled-btn" data-id="${r.id}" type="button">Handled</button>`;
+      // Label is based on the persistent, one-way ever_replied flag (not the
+      // live state) — once a thread has been replied to/handled even once,
+      // this permanently reads "Needs Follow-up" instead of "Needs Reply",
+      // even after being manually reset back to unhandled. Only clickable
+      // from "handled" — from needs_reply/needs_followup it just mirrors
+      // the current status, so clicking it would be a no-op.
+      const needsReplyLabel = r.ever_replied ? "Needs Follow-up" : "Needs Reply";
+      const needsReplyBtn = state === "handled"
+        ? `<button class="btn mark-needs-reply-btn" data-id="${r.id}" type="button">${needsReplyLabel}</button>`
+        : `<span class="btn" style="opacity:0.4; cursor:default;">${needsReplyLabel}</span>`;
+      const actionCell = `<div style="display:flex; gap:6px; flex-wrap:wrap;">${replyBtn}${handledBtn}${needsReplyBtn}</div>`;
+      const campaignName = (r.custom_fields && r.custom_fields.campaign_name) || null;
+      const campaignTags = (r.custom_fields && r.custom_fields.campaign_tags) || [];
+      const campaignCell = campaignName
+        ? `<div class="campaign-name">${campaignName}</div>
+           ${campaignTags.length
+             ? `<div class="campaign-tags">${campaignTags.map((t, i) => `<span class="tag-colored" style="color:${tagColor(t, i)}; background:${tagColor(t, i)}29;">${t}</span>`).join("")}</div>`
+             : ""}`
+        : `<span class="cell-muted">—</span>`;
+      return `<tr>
+        <td class="cell-muted">${dateStr}</td>
+        ${clientCell}
+        <td><div class="cell-strong contact-name">${name}</div>${emailRow}${ccRow}</td>
+        <td class="campaign-cell">${campaignCell}</td>
+        <td style="max-width:340px;">${r.message_text || r.subject || ""}</td>
+        <td>${actionCell}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  const needs = inboxRows.filter((r) => replyState(r) === "needs_reply").length;
+  const followupCount = inboxRows.filter((r) => replyState(r) === "needs_followup").length;
+  document.getElementById("mi-kpi-new").textContent = inboxRows.length ? fmt(inboxRows.length) : "—";
+  document.getElementById("mi-kpi-needs").textContent = inboxRows.length ? fmt(needs) : "—";
+  document.getElementById("mi-kpi-followup").textContent = inboxRows.length ? fmt(followupCount) : "—";
+  const needsAttentionCount = needs + followupCount;
+  const inboxBadge = document.getElementById("inbox-badge");
+  inboxBadge.textContent = fmt(needsAttentionCount);
+  inboxBadge.style.display = needsAttentionCount > 0 ? "" : "none";
+
+  // Per-thread first-response time computed server-side (opportunity-rollup.mjs)
+  // and stored in custom_fields — null for threads with no reply yet.
+  const responseTimes = inboxRows
+    .map((r) => r.custom_fields && r.custom_fields.first_response_seconds)
+    .filter((s) => typeof s === "number");
+  const avgResponseSeconds = responseTimes.length
+    ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
+    : null;
+  document.getElementById("mi-kpi-firstresponse").textContent = avgResponseSeconds != null ? fmtDuration(avgResponseSeconds) : "—";
+  document.getElementById("mi-kpi-firstresponse-sub").textContent = responseTimes.length
+    ? `across ${responseTimes.length} of ${inboxRows.length} replied-to`
+    : "no replies answered yet";
+
+  if (inboxRows.length) {
+    const dates = inboxRows.map((r) => r.date).sort();
+    document.getElementById("mi-kpi-new-sub").textContent = `most recent ${inboxRows.length === 300 ? "300" : inboxRows.length} events`;
+    const oldestUnseen = inboxRows.filter((r) => !r.seen).map((r) => r.date).sort()[0];
+    document.getElementById("mi-kpi-needs-sub").textContent = oldestUnseen
+      ? `oldest from ${new Date(oldestUnseen).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+      : "";
+  } else {
+    document.getElementById("mi-kpi-new-sub").textContent = "";
+    document.getElementById("mi-kpi-needs-sub").textContent = "";
+  }
+}
+
+function initInboxFilters() {
+  document.querySelectorAll('#inbox-tab-row .pill[data-filter]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll('#inbox-tab-row .pill[data-filter]').forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      inboxFilter = btn.dataset.filter;
+      renderInbox();
+    });
+  });
+}
+
+// Writes go through this endpoint (service-role key, server-side) rather
+// than direct client-side RLS writes — the browser only has read access.
+async function setSeen(id, seen) {
+  try {
+    const res = await fetch("/.netlify/functions/mark-seen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+      body: JSON.stringify({ id, seen }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const { handled_at, ever_replied, follow_up_count } = await res.json();
+    const row = inboxRows.find((r) => r.id === id);
+    if (row) {
+      row.seen = seen;
+      row.handled_at = handled_at;
+      if (ever_replied) row.ever_replied = true; // one-way, never cleared locally either
+      if (follow_up_count != null) row.follow_up_count = follow_up_count;
+    }
+    renderInbox();
+  } catch (err) {
+    console.error("Failed to update reply status:", err);
+    alert(`Couldn't mark this as ${seen ? "handled" : "needs reply"} — try again.`);
+  }
+}
+
+const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+function initInboxActions() {
+  document.getElementById("inbox-tbody").addEventListener("click", (e) => {
+    const handledBtn = e.target.closest(".mark-handled-btn");
+    if (handledBtn) { setSeen(handledBtn.dataset.id, true); return; }
+
+    const needsReplyBtn = e.target.closest(".mark-needs-reply-btn");
+    if (needsReplyBtn) { setSeen(needsReplyBtn.dataset.id, false); return; }
+
+    const copyBtn = e.target.closest(".copy-email-btn");
+    if (copyBtn) {
+      navigator.clipboard.writeText(copyBtn.dataset.email).catch(() => {});
+      copyBtn.classList.add("copied");
+      copyBtn.innerHTML = CHECK_ICON;
+      setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        copyBtn.innerHTML = COPY_ICON;
+      }, 1200);
+    }
+  });
+}
+
+// Keep only the most recent reply per contact. Rows arrive sorted by date
+// descending, so the first row seen for a given email is the latest one —
+// this only affects what's rendered, not what's stored in mi_events.
+function dedupeByContact(rows) {
+  const seen = new Set();
+  const result = [];
+  for (const r of rows) {
+    const key = (r.email || r.prospect_id || r.name || "").toLowerCase();
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    result.push(r);
+  }
+  return result;
+}
+
+async function loadInboxForClient(clientId) {
+  document.getElementById("inbox-tbody").innerHTML = `<tr><td colspan="5" class="empty-note">Loading…</td></tr>`;
+  inboxRows = dedupeByContact(await fetchInboxRows(clientId));
+  renderInbox();
+  updateMiSourceSubtitle(clientId);
+}
+
+// ══════════════════════════════════════════════════════════
+//  CAMPAIGNS (client_outreach_rollups, grouped by campaign_id instead of
+//  by day — Sent/Replies/Positive are all-time totals for the campaign,
+//  not scoped to any date range, unlike the Dashboard tab's same table.)
+// ══════════════════════════════════════════════════════════
+const CAMPAIGN_STATUS_LABEL = { 0: "Draft", 1: "Active", 2: "Paused", 3: "Completed" };
+const CAMPAIGN_STATUS_CLASS = { 0: "draft", 1: "active", 2: "paused", 3: "completed" };
+
+const REVIEW_STATUS_LABEL = {
+  not_reviewed: "Not Reviewed",
+  feedback_no_delay: "Feedback, but don't delay launch",
+  hold_for_feedback: "Hold for Feedback",
+  approved: "Approved",
+};
+const REVIEW_STATUS_ORDER = ["not_reviewed", "feedback_no_delay", "hold_for_feedback", "approved"];
+// Placeholder until the real Loom link exists — styled as a link now so the
+// spot is visible/reviewable before the destination is wired in.
+const HOW_TO_REVIEW_CAMPAIGNS_URL = "";
+
+// Inline-styled instead of the old fixed .tag-pill.cs/.lm/.general CSS
+// classes, so a client's 3rd+ custom angle (beyond the original CS/LM
+// pair) gets its own distinct palette color here too, matching the
+// Dashboard's tagColor() — not silently lumped in with "General".
+function tagPillHtml(tag) {
+  if (!tag || tag === "General") {
+    return `<span class="tag-pill" style="background:rgba(139,148,158,0.12); color:var(--muted);">General</span>`;
+  }
+  const idx = clientAngles.findIndex((a) => a.code === tag);
+  const color = tagColor(tag, idx >= 0 ? idx : 0);
+  return `<span class="tag-pill" style="background:${color}22; color:${color};">${escapeHtml(tag)}</span>`;
+}
+
+// Leads-contacted : positive-replies — e.g. "48.1 : 1" reads as "it took
+// ~48 leads contacted to land one positive reply", not a 0-100% rate.
+function positiveReplyRate(leadsContacted, positive) {
+  if (!positive) return "—";
+  return `${(leadsContacted / positive).toFixed(1)} : 1`;
+}
+
+async function fetchCampaignRows(clientId) {
+  const pageSize = 1000;
+  let rows = []; let offset = 0;
+  while (true) {
+    let query = db.from("client_outreach_rollups")
+      .select("campaign_id, campaign_name, status, tag, date, sent, new_leads_contacted, replies, opportunities")
+      .order("date", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (clientId !== "all") query = query.eq("client_id", clientId);
+    const { data, error } = await query;
+    if (error) { console.error(error); break; }
+    rows = rows.concat(data || []);
+    if (!data || data.length < pageSize) break;
+    offset += pageSize;
+  }
+  return rows;
+}
+
+// campaign_name/status/tag can drift over a campaign's life (renamed,
+// paused, retagged) — always take the display fields from whichever row
+// synced most recently, not whichever happens to be summed first. firstDate
+// (the campaign's earliest sent day) is tracked separately, for the
+// Campaign Log's "Started" label and reverse-chronological sort — using
+// lastDate there would reorder a card every time it gets fresh activity.
+// A campaign toggled "Client can't see this"
+// shouldn't appear in the Cold Email/LinkedIn tables either — those tables
+// previously ignored visible_to_client entirely, showing every campaign's
+// real stats to the client regardless of what the toggle on its Campaign
+// Log/Drafted Campaigns card said. Staff view is unaffected; they need to
+// see everything to manage the toggle in the first place.
+function visibleCampaignIdSet(notesRows) {
+  return new Set(notesRows.filter((n) => n.visible_to_client).map((n) => n.campaign_id));
+}
+
+function aggregateCampaigns(rows) {
+  const byCampaign = {};
+  for (const r of rows) {
+    const c = byCampaign[r.campaign_id] || (byCampaign[r.campaign_id] = {
+      campaign_id: r.campaign_id, campaign_name: r.campaign_name, status: r.status, tag: r.tag,
+      sent: 0, new_leads_contacted: 0, replies: 0, opportunities: 0, lastDate: r.date, firstDate: r.date,
+    });
+    c.sent += r.sent || 0;
+    c.new_leads_contacted += r.new_leads_contacted || 0;
+    c.replies += r.replies || 0;
+    c.opportunities += r.opportunities || 0;
+    if (r.date < c.firstDate) c.firstDate = r.date;
+    if (r.date >= c.lastDate) {
+      c.campaign_name = r.campaign_name;
+      c.status = r.status;
+      c.tag = r.tag;
+      c.lastDate = r.date;
+    }
+  }
+  return Object.values(byCampaign).sort((a, b) => b.sent - a.sent);
+}
+
+function renderCampaigns(campaigns) {
+  const tbody = document.getElementById("campaigns-tbody");
+  if (!campaigns.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-note">No campaigns yet for ${escapeHtml(clientNameFor(currentClientId))}.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = campaigns.map((c) => `
+    <tr>
+      <td class="cell-strong">${escapeHtml(c.campaign_name || c.campaign_id)}</td>
+      <td>${tagPillHtml(c.tag)}</td>
+      <td><span class="badge ${CAMPAIGN_STATUS_CLASS[c.status] ?? "neutral"}">${CAMPAIGN_STATUS_LABEL[c.status] ?? "Unknown"}</span></td>
+      <td>${c.sent.toLocaleString()}</td>
+      <td>${c.replies.toLocaleString()}</td>
+      <td>${c.opportunities.toLocaleString()}</td>
+      <td class="cell-muted">${positiveReplyRate(c.new_leads_contacted, c.opportunities)}</td>
+    </tr>`).join("");
+}
+
+// ── LinkedIn (HeyReach) campaigns — client_linkedin_rollups, same
+// grouping/all-time-totals shape as the cold email table above, just a
+// different metric set: connections have no cold-email equivalent, and
+// "positive" here isn't Instantly's opportunity classification.
+async function fetchLinkedInCampaignRows(clientId) {
+  const pageSize = 1000;
+  let rows = []; let offset = 0;
+  while (true) {
+    let query = db.from("client_linkedin_rollups")
+      .select("campaign_id, campaign_name, status, date, connections_sent, connections_accepted, dms_sent, replies, positive")
+      .order("date", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (clientId !== "all") query = query.eq("client_id", clientId);
+    const { data, error } = await query;
+    if (error) { console.error(error); break; }
+    rows = rows.concat(data || []);
+    if (!data || data.length < pageSize) break;
+    offset += pageSize;
+  }
+  return rows;
+}
+
+// DMs-sent : positive-replies — same "X : 1" reading as the cold email rate.
+function linkedinPositiveReplyRate(dmsSent, positive) {
+  if (!positive) return "—";
+  return `${(dmsSent / positive).toFixed(1)} : 1`;
+}
+
+function aggregateLinkedInCampaigns(rows) {
+  const byCampaign = {};
+  for (const r of rows) {
+    const c = byCampaign[r.campaign_id] || (byCampaign[r.campaign_id] = {
+      campaign_id: r.campaign_id, campaign_name: r.campaign_name, status: r.status,
+      connections_sent: 0, connections_accepted: 0, dms_sent: 0, replies: 0, positive: 0,
+      lastDate: r.date, firstDate: r.date,
+    });
+    c.connections_sent += r.connections_sent || 0;
+    c.connections_accepted += r.connections_accepted || 0;
+    c.dms_sent += r.dms_sent || 0;
+    c.replies += r.replies || 0;
+    c.positive += r.positive || 0;
+    if (r.date < c.firstDate) c.firstDate = r.date;
+    if (r.date >= c.lastDate) {
+      c.campaign_name = r.campaign_name;
+      c.status = r.status;
+      c.lastDate = r.date;
+    }
+  }
+  return Object.values(byCampaign).sort((a, b) => b.dms_sent - a.dms_sent);
+}
+
+function renderLinkedInCampaigns(campaigns) {
+  const tbody = document.getElementById("linkedin-campaigns-tbody");
+  if (!campaigns.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-note">No LinkedIn campaigns yet for ${escapeHtml(clientNameFor(currentClientId))}.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = campaigns.map((c) => `
+    <tr>
+      <td class="cell-strong">${escapeHtml(c.campaign_name || c.campaign_id)}</td>
+      <td><span class="badge ${CAMPAIGN_STATUS_CLASS[c.status] ?? "neutral"}">${CAMPAIGN_STATUS_LABEL[c.status] ?? "Unknown"}</span></td>
+      <td>${c.connections_sent.toLocaleString()}</td>
+      <td>${c.connections_accepted.toLocaleString()}</td>
+      <td>${c.dms_sent.toLocaleString()}</td>
+      <td>${c.replies.toLocaleString()}</td>
+      <td>${c.positive.toLocaleString()}</td>
+      <td class="cell-muted">${linkedinPositiveReplyRate(c.dms_sent, c.positive)}</td>
+    </tr>`).join("");
+}
+
+// ── Campaign Log (campaign_notes) ──
+// A card exists here for every campaign with rollup data (sent something)
+// AND every campaign staff manually logged (drafts included — those never
+// get a client_outreach_rollups row until they actually send). The two are
+// merged by campaign_id: once a manually-logged draft starts sending, its
+// card picks up real stats automatically without staff having to redo
+// anything, since the rollup side takes over as the source of truth for
+// name/tag/status/stats but the notes/links/visibility stay put.
+let clogEntries = [];
+let clogDirty = false;
+
+function formatDateLong(isoDate) {
+  if (!isoDate) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+// "Monday, April 4th" — no year, ordinal day. Only used for the client-
+// facing Intended Launch Date note.
+function formatDateWeekdayOrdinal(isoDate) {
+  if (!isoDate) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
+  const suffix = (d % 10 === 1 && d !== 11) ? "st"
+    : (d % 10 === 2 && d !== 12) ? "nd"
+    : (d % 10 === 3 && d !== 13) ? "rd"
+    : "th";
+  return `${weekday}, ${month} ${d}${suffix}`;
+}
+
+async function fetchCampaignNotesRows(clientId) {
+  const { data, error } = await db.from("campaign_notes").select("*").eq("client_id", clientId);
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+// Merges three sources by campaign_id: cold email rollups, LinkedIn
+// rollups, and campaign_notes (notes/links/visibility, plus manual entries
+// for campaigns with no rollup row yet — drafts, in either channel). A
+// campaign_id only ever has a real rollup row in one of the two channel
+// tables, so "which channel" falls straight out of which one matched;
+// only a pure manual entry (no rollup at all) needs channel from the note.
+function buildCampaignLog(clientId, coldEmailCampaigns, linkedinCampaigns, notesRows) {
+  const coldByCampaign = {};
+  for (const c of coldEmailCampaigns) coldByCampaign[c.campaign_id] = c;
+  const liByCampaign = {};
+  for (const c of linkedinCampaigns) liByCampaign[c.campaign_id] = c;
+  const notesByCampaign = {};
+  for (const n of notesRows) notesByCampaign[n.campaign_id] = n;
+
+  const allIds = new Set([...Object.keys(coldByCampaign), ...Object.keys(liByCampaign), ...Object.keys(notesByCampaign)]);
+
+  const entries = [...allIds].map((campaignId) => {
+    const cold = coldByCampaign[campaignId] || null;
+    const li = liByCampaign[campaignId] || null;
+    const note = notesByCampaign[campaignId] || null;
+    const rollup = cold || li;
+    const channel = cold ? "cold_email" : li ? "linkedin" : (note?.channel || "cold_email");
+
+    return {
+      client_id: clientId,
+      campaign_id: campaignId,
+      channel,
+      hasRollup: !!rollup,
+      campaign_name: rollup ? (rollup.campaign_name || campaignId) : (note?.campaign_name || ""),
+      tag: cold ? (cold.tag || "General") : (note?.tag || "General"),
+      status: rollup ? rollup.status : (note?.status ?? 0),
+      startDate: rollup ? rollup.firstDate : null,
+      // cold email
+      sent: cold ? cold.sent : 0,
+      opportunities: cold ? cold.opportunities : 0,
+      new_leads_contacted: cold ? cold.new_leads_contacted : 0,
+      // linkedin
+      connections_sent: li ? li.connections_sent : 0,
+      connections_accepted: li ? li.connections_accepted : 0,
+      dms_sent: li ? li.dms_sent : 0,
+      positive: li ? li.positive : 0,
+      // shared
+      replies: cold ? cold.replies : (li ? li.replies : 0),
+      notes: note?.notes || "",
+      campaign_copy_url: note?.campaign_copy_url || "",
+      lead_list_url: note?.lead_list_url || "",
+      intended_launch_date: note?.intended_launch_date || null,
+      visible_to_client: note?.visible_to_client || false,
+      review_status: note?.review_status || "not_reviewed",
+      review_status_updated_at: note?.review_status_updated_at || null,
+      // Manual override wins when set; otherwise infer from the platform's
+      // own status (Draft = 0) — see migration 005 for why this needs to
+      // be overridable rather than always trusting Instantly/HeyReach.
+      is_draft: (note && note.is_draft !== null && note.is_draft !== undefined) ? note.is_draft : (rollup ? rollup.status === 0 : true),
+      dirty: false,
+    };
+  });
+
+  entries.sort((a, b) => {
+    const da = a.startDate || "9999-99-99";
+    const dbb = b.startDate || "9999-99-99";
+    if (da !== dbb) return dbb.localeCompare(da);
+    return a.campaign_name.localeCompare(b.campaign_name);
+  });
+  return entries;
+}
+
+function channelLabel(channel) { return channel === "linkedin" ? "LinkedIn" : "Cold Email"; }
+function channelClass(channel) { return channel === "linkedin" ? "linkedin" : "cold-email"; }
+
+function clogKpisHtml(e) {
+  if (e.channel === "linkedin") {
+    return `
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.connections_sent.toLocaleString() : "—"}</span><span class="clog-kpi-label">Conn. Sent</span></div>
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.connections_accepted.toLocaleString() : "—"}</span><span class="clog-kpi-label">Conn. Accept</span></div>
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.dms_sent.toLocaleString() : "—"}</span><span class="clog-kpi-label">DMs Sent</span></div>
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.replies.toLocaleString() : "—"}</span><span class="clog-kpi-label">Replies</span></div>
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.positive.toLocaleString() : "—"}</span><span class="clog-kpi-label">Positive</span></div>
+      <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? linkedinPositiveReplyRate(e.dms_sent, e.positive) : "—"}</span><span class="clog-kpi-label">Reply Rate</span></div>`;
+  }
+  return `
+    <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.sent.toLocaleString() : "—"}</span><span class="clog-kpi-label">Sent</span></div>
+    <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.replies.toLocaleString() : "—"}</span><span class="clog-kpi-label">Replies</span></div>
+    <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? e.opportunities.toLocaleString() : "—"}</span><span class="clog-kpi-label">Positive</span></div>
+    <div class="clog-kpi"><span class="clog-kpi-value ${e.hasRollup ? "" : "is-empty"}">${e.hasRollup ? positiveReplyRate(e.new_leads_contacted, e.opportunities) : "—"}</span><span class="clog-kpi-label">Reply Rate</span></div>`;
+}
+
+function markClogDirty() {
+  clogDirty = true;
+  const btn = document.getElementById("clog-save-btn");
+  const status = document.getElementById("clog-save-status");
+  if (btn) btn.disabled = false;
+  if (status) status.textContent = "Unsaved changes";
+}
+
+function clogLinkIcon(kind) {
+  return kind === "doc"
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>`;
+}
+
+// ── Review status row: shared by both card renderers. A campaign starts in
+// the editable popover+save state (review_status_updated_at is null — the
+// status VALUE alone can't signal this, since "not_reviewed" is both the
+// default and a real selectable option); saving locks it into plain text
+// with an Edit link, mirroring the onboarding tool's meta-view pattern.
+let clogOpenReviewPopoverKey = null;
+let clogReviewEditingKeys = new Set();
+
+function clogReviewKey(e) { return `${e.client_id}::${e.campaign_id}`; }
+function findClogEntryByKey(key) { return clogEntries.find((e) => clogReviewKey(e) === key); }
+
+function clogReviewRowHtml(e) {
+  const key = clogReviewKey(e);
+  const isEditing = !e.review_status_updated_at || clogReviewEditingKeys.has(key);
+  const isPopoverOpen = clogOpenReviewPopoverKey === key;
+  const statusLabel = REVIEW_STATUS_LABEL[e.review_status] || REVIEW_STATUS_LABEL.not_reviewed;
+
+  // Client-only — staff doesn't need instructions for reviewing their own
+  // team's drafted campaigns.
+  const howtoHtml = IS_STAFF
+    ? ""
+    : HOW_TO_REVIEW_CAMPAIGNS_URL
+      ? `<a class="clog-howto-link" href="${escapeHtml(HOW_TO_REVIEW_CAMPAIGNS_URL)}" target="_blank" rel="noopener">How to review campaigns</a>`
+      : `<span class="clog-howto-link" style="cursor:default;">How to review campaigns</span>`;
+
+  const leftHtml = isEditing
+    ? `<div class="clog-review-edit">
+        <div class="clog-review-popover-wrap ${isPopoverOpen ? "open" : ""}">
+          <button class="clog-review-trigger" type="button" data-review-toggle="${escapeHtml(key)}">
+            <span>${escapeHtml(statusLabel)}</span>
+            <svg viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="clog-review-popover">
+            ${REVIEW_STATUS_ORDER.map((val) => `
+              <div class="clog-review-option ${e.review_status === val ? "active" : ""}" data-review-option="${escapeHtml(key)}" data-value="${val}">
+                <span>${escapeHtml(REVIEW_STATUS_LABEL[val])}</span>
+                ${e.review_status === val ? `<span class="clog-review-option-check">✓</span>` : ""}
+              </div>`).join("")}
+          </div>
+        </div>
+        <button class="clog-review-save-btn" type="button" data-review-save="${escapeHtml(key)}">Save</button>
+      </div>`
+    : `<div class="clog-review-view">
+        <span class="clog-review-view-text">${escapeHtml(statusLabel)}</span>
+        <button class="clog-edit-link" type="button" data-review-edit="${escapeHtml(key)}">Edit</button>
+      </div>`;
+
+  // Client-only, fixed text (not editable here — staff sets the date via
+  // the date picker on their side). Lives on the review row's right side
+  // since that's already the "bottom-right of the card" line.
+  const launchDateHtml = (!IS_STAFF && e.intended_launch_date)
+    ? `<span class="clog-launch-date-note">Intended Launch Date: ${escapeHtml(formatDateWeekdayOrdinal(e.intended_launch_date))}</span>`
+    : "";
+
+  return `
+    <div class="clog-review-row">
+      <div class="clog-review-left">
+        ${leftHtml}
+        ${howtoHtml}
+      </div>
+      <div class="clog-review-right">
+        ${launchDateHtml}
+        ${IS_STAFF && e.campaign_copy_url ? `<a class="clog-link-pill" href="${escapeHtml(e.campaign_copy_url)}" target="_blank" rel="noopener">${clogLinkIcon("doc")}Campaign copy</a>` : ""}
+        ${IS_STAFF && e.lead_list_url ? `<a class="clog-link-pill" href="${escapeHtml(e.lead_list_url)}" target="_blank" rel="noopener">${clogLinkIcon("list")}Lead list</a>` : ""}
+      </div>
+    </div>`;
+}
+
+async function saveClogReviewStatus(key) {
+  const entry = findClogEntryByKey(key);
+  if (!entry) return;
+  try {
+    const res = await fetch("/.netlify/functions/save-campaign-review-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+      body: JSON.stringify({ client_id: entry.client_id, campaign_id: entry.campaign_id, review_status: entry.review_status }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    entry.review_status_updated_at = data.review_status_updated_at;
+    clogReviewEditingKeys.delete(key);
+  } catch (err) {
+    console.error("Failed to save review status:", err);
+  }
+  renderClogList();
+}
+
+// Delegated on #clog-list (survives re-renders since innerHTML swaps don't
+// detach a listener on the stable parent) plus one document-level
+// click-away handler to close an open popover.
+function initClogReviewDelegation() {
+  const list = document.getElementById("clog-sections");
+  if (!list || list.dataset.reviewDelegated) return;
+  list.dataset.reviewDelegated = "1";
+
+  list.addEventListener("click", (ev) => {
+    const toggleBtn = ev.target.closest("[data-review-toggle]");
+    if (toggleBtn) {
+      const key = toggleBtn.dataset.reviewToggle;
+      clogOpenReviewPopoverKey = clogOpenReviewPopoverKey === key ? null : key;
+      renderClogList();
+      return;
+    }
+    const optionEl = ev.target.closest("[data-review-option]");
+    if (optionEl) {
+      const key = optionEl.dataset.reviewOption;
+      const entry = findClogEntryByKey(key);
+      if (entry) entry.review_status = optionEl.dataset.value;
+      clogOpenReviewPopoverKey = null;
+      renderClogList();
+      return;
+    }
+    const saveBtn = ev.target.closest("[data-review-save]");
+    if (saveBtn) {
+      saveClogReviewStatus(saveBtn.dataset.reviewSave);
+      return;
+    }
+    const editBtn = ev.target.closest("[data-review-edit]");
+    if (editBtn) {
+      clogReviewEditingKeys.add(editBtn.dataset.reviewEdit);
+      renderClogList();
+      return;
+    }
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (clogOpenReviewPopoverKey && !ev.target.closest(".clog-review-popover-wrap")) {
+      clogOpenReviewPopoverKey = null;
+      renderClogList();
+    }
+  });
+}
+
+function clogCardHeadMainHtml(e, idx) {
+  const dateLabel = e.startDate ? `Started ${formatDateLong(e.startDate)}` : "Not launched yet";
+  const nameHtml = e.hasRollup
+    ? `<div class="clog-name">${escapeHtml(e.campaign_name)}</div>`
+    : `<input type="text" class="clog-name-input" data-idx="${idx}" data-field="campaign_name" placeholder="Campaign name" value="${escapeHtml(e.campaign_name)}">`;
+
+  const metaParts = [];
+  if (e.hasRollup) {
+    metaParts.push(`<span class="tag-pill ${channelClass(e.channel)}">${channelLabel(e.channel)}</span>`);
+    if (e.channel === "cold_email") metaParts.push(tagPillHtml(e.tag));
+    metaParts.push(`<span class="badge ${CAMPAIGN_STATUS_CLASS[e.status] ?? "neutral"}">${CAMPAIGN_STATUS_LABEL[e.status] ?? "Unknown"}</span>`);
+  } else {
+    metaParts.push(`<select class="clog-meta-select" data-idx="${idx}" data-field="channel">
+      <option value="cold_email" ${e.channel === "cold_email" ? "selected" : ""}>Cold Email</option>
+      <option value="linkedin" ${e.channel === "linkedin" ? "selected" : ""}>LinkedIn</option>
+    </select>`);
+    if (e.channel === "cold_email") {
+      metaParts.push(`<select class="clog-meta-select" data-idx="${idx}" data-field="tag">
+        ${["General", "CS", "LM"].map((t) => `<option value="${t}" ${e.tag === t ? "selected" : ""}>${t}</option>`).join("")}
+      </select>`);
+    }
+    metaParts.push(`<select class="clog-meta-select" data-idx="${idx}" data-field="status">
+      ${Object.entries(CAMPAIGN_STATUS_LABEL).map(([v, label]) => `<option value="${v}" ${String(e.status) === v ? "selected" : ""}>${label}</option>`).join("")}
+    </select>`);
+  }
+
+  return `
+    <div class="clog-head-main">
+      ${nameHtml}
+      <div class="clog-meta">
+        ${metaParts.join("\n")}
+        <span class="clog-date">${dateLabel}</span>
+      </div>
+    </div>`;
+}
+
+// Grouped together — visibility and section-placement
+// are both staff-only manual decisions, so they live in their own cluster
+// rather than scattered across the card. Placement toggle is blue-when-on
+// (not green) so it doesn't get confused with the visibility toggle it
+// sits next to.
+function clogToggleClusterHtml(e, idx, extraHtml = "") {
+  return `
+    <div class="clog-toggle-cluster">
+      <label class="clog-toggle ${e.visible_to_client ? "is-on" : ""}">
+        <span class="clog-toggle-text">${e.visible_to_client ? "Visible to<br>client" : "Client can't<br>see this"}</span>
+        <input type="checkbox" class="clog-toggle-input" data-idx="${idx}" data-field="visible_to_client" ${e.visible_to_client ? "checked" : ""}>
+        <span class="clog-toggle-track"><span class="clog-toggle-thumb"></span></span>
+      </label>
+      <label class="clog-toggle clog-toggle-draft ${e.is_draft ? "is-on" : ""}">
+        <span class="clog-toggle-text">${e.is_draft ? "Drafted<br>Campaign" : "In Campaign<br>Log"}</span>
+        <input type="checkbox" class="clog-toggle-input" data-idx="${idx}" data-field="is_draft" ${e.is_draft ? "checked" : ""}>
+        <span class="clog-toggle-track"><span class="clog-toggle-thumb"></span></span>
+      </label>
+      ${extraHtml}
+    </div>`;
+}
+
+// Staff-only, drafts-only: reuses the generic [data-field] delegated
+// listener in renderClogList (data-idx/data-field), so setting the date
+// just needs the "Save Changes" click like every other field here.
+function clogLaunchDateFieldHtml(e, idx) {
+  return `
+    <div class="clog-launch-date-field">
+      <span class="clog-launch-date-field-label">Intended Launch Date</span>
+      <input type="date" class="clog-launch-date-input" data-idx="${idx}" data-field="intended_launch_date" value="${e.intended_launch_date || ""}">
+    </div>`;
+}
+
+function clogLinksEditableHtml(e, idx) {
+  return `
+    <div class="clog-links">
+      <div>
+        <div class="clog-field-label">${clogLinkIcon("doc")}Campaign copy</div>
+        <div class="clog-link-row ${e.campaign_copy_url ? "has-link" : ""}">
+          <input type="url" class="clog-link-input" data-idx="${idx}" data-field="campaign_copy_url" placeholder="Paste the Google Doc link…" value="${escapeHtml(e.campaign_copy_url)}">
+          ${e.campaign_copy_url ? `<a class="clog-link-open" href="${escapeHtml(e.campaign_copy_url)}" target="_blank" rel="noopener">Open ↗</a>` : ""}
+        </div>
+      </div>
+      <div>
+        <div class="clog-field-label">${clogLinkIcon("list")}Lead list</div>
+        <div class="clog-link-row ${e.lead_list_url ? "has-link" : ""}">
+          <input type="url" class="clog-link-input" data-idx="${idx}" data-field="lead_list_url" placeholder="Sheet or Clay link…" value="${escapeHtml(e.lead_list_url)}">
+          ${e.lead_list_url ? `<a class="clog-link-open" href="${escapeHtml(e.lead_list_url)}" target="_blank" rel="noopener">Open ↗</a>` : ""}
+        </div>
+      </div>
+    </div>`;
+}
+
+// Read-only equivalent (client view of a shipped campaign) — small pills,
+// each only rendered when that link actually exists.
+function clogLinksPillsHtml(e) {
+  const copy = e.campaign_copy_url ? `<a class="clog-link-pill" href="${escapeHtml(e.campaign_copy_url)}" target="_blank" rel="noopener">${clogLinkIcon("doc")}Campaign copy</a>` : "";
+  const lead = e.lead_list_url ? `<a class="clog-link-pill" href="${escapeHtml(e.lead_list_url)}" target="_blank" rel="noopener">${clogLinkIcon("list")}Lead list</a>` : "";
+  if (!copy && !lead) return "";
+  return `<div class="clog-links is-readonly">${copy}${lead}</div>`;
+}
+
+// Staff view — shipped (Campaign Log): full KPIs, no review-approval row.
+// That workflow only makes sense pre-launch, on the Drafted Campaigns side.
+function renderClogCardStaff(e, idx) {
+  return `
+    <div class="clog-card" data-status="${e.status ?? ""}">
+      <div class="clog-card-accent"></div>
+      <div class="clog-card-body">
+        <div class="clog-head">
+          ${clogCardHeadMainHtml(e, idx)}
+          <div class="clog-head-side">
+            <div class="clog-kpis">${clogKpisHtml(e)}</div>
+            ${clogToggleClusterHtml(e, idx)}
+          </div>
+        </div>
+        <textarea class="clog-notes" data-idx="${idx}" data-field="notes" placeholder="Why are we shipping this? What's the bet?">${escapeHtml(e.notes)}</textarea>
+        ${clogLinksEditableHtml(e, idx)}
+      </div>
+    </div>`;
+}
+
+function renderClogCardStaffDraft(e, idx) {
+  return `
+    <div class="clog-card" data-status="${e.status ?? ""}">
+      <div class="clog-card-accent"></div>
+      <div class="clog-card-body">
+        <div class="clog-head">
+          ${clogCardHeadMainHtml(e, idx)}
+          <div class="clog-head-side">
+            ${clogToggleClusterHtml(e, idx, "")}
+            ${clogLaunchDateFieldHtml(e, idx)}
+          </div>
+        </div>
+        <textarea class="clog-notes" data-idx="${idx}" data-field="notes" placeholder="Why are we shipping this? What's the bet?">${escapeHtml(e.notes)}</textarea>
+        ${clogLinksEditableHtml(e, idx)}
+        ${clogReviewRowHtml(e)}
+      </div>
+    </div>`;
+}
+
+function clogCardHeadMainReadonlyHtml(e) {
+  const dateLabel = e.startDate ? `Started ${formatDateLong(e.startDate)}` : "Not launched yet";
+  const angleHtml = e.channel === "cold_email" ? tagPillHtml(e.tag) : "";
+  return `
+    <div class="clog-head-main">
+      <div class="clog-name">${escapeHtml(e.campaign_name)}</div>
+      <div class="clog-meta">
+        <span class="tag-pill ${channelClass(e.channel)}">${channelLabel(e.channel)}</span>
+        ${angleHtml}
+        <span class="badge ${CAMPAIGN_STATUS_CLASS[e.status] ?? "neutral"}">${CAMPAIGN_STATUS_LABEL[e.status] ?? "Unknown"}</span>
+        <span class="clog-date">${dateLabel}</span>
+      </div>
+    </div>`;
+}
+
+// Client view — shipped: full KPIs, plain link pills, no review row.
+function renderClogCardClient(e) {
+  return `
+    <div class="clog-card" data-status="${e.status ?? ""}">
+      <div class="clog-card-accent"></div>
+      <div class="clog-card-body">
+        <div class="clog-head">
+          ${clogCardHeadMainReadonlyHtml(e)}
+          <div class="clog-kpis">${clogKpisHtml(e)}</div>
+        </div>
+        <div class="clog-notes-readonly">${escapeHtml(e.notes)}</div>
+        ${clogLinksPillsHtml(e)}
+      </div>
+    </div>`;
+}
+
+// Client view — Drafted Campaigns: no KPIs, review row is interactive
+// (this is the actual review/approve mechanism for the client).
+function renderClogCardClientDraft(e) {
+  return `
+    <div class="clog-card" data-status="${e.status ?? ""}">
+      <div class="clog-card-accent"></div>
+      <div class="clog-card-body">
+        <div class="clog-head">
+          ${clogCardHeadMainReadonlyHtml(e)}
+        </div>
+        <div class="clog-notes-readonly">${escapeHtml(e.notes)}</div>
+        ${clogLinksPillsHtml(e)}
+        ${clogReviewRowHtml(e)}
+      </div>
+    </div>`;
+}
+
+// Section placement is purely e.is_draft — nothing about the review-
+// approval workflow is tied to the platform's own status directly, only
+// to which section a card currently lives in (manual override or not).
+function renderClogList() {
+  const draftList = document.getElementById("clog-drafted-list");
+  const shippedList = document.getElementById("clog-list");
+  if (!draftList || !shippedList) return;
+
+  const draftEntries = clogEntries.filter((e) => e.is_draft);
+  const shippedEntries = clogEntries.filter((e) => !e.is_draft);
+
+  if (!IS_STAFF) {
+    const draftVisible = draftEntries.filter((e) => e.visible_to_client);
+    const shippedVisible = shippedEntries.filter((e) => e.visible_to_client);
+    draftList.innerHTML = draftVisible.length
+      ? draftVisible.map((e) => renderClogCardClientDraft(e)).join("")
+      : `<div class="empty-note">Nothing here yet.</div>`;
+    shippedList.innerHTML = shippedVisible.length
+      ? shippedVisible.map((e) => renderClogCardClient(e)).join("")
+      : `<div class="empty-note">Nothing here yet.</div>`;
+    positionOpenReviewPopover();
+    return;
+  }
+
+  draftList.innerHTML = draftEntries.length
+    ? draftEntries.map((e) => renderClogCardStaffDraft(e, clogEntries.indexOf(e))).join("")
+    : `<div class="empty-note">No drafted campaigns yet.</div>`;
+  shippedList.innerHTML = shippedEntries.length
+    ? shippedEntries.map((e) => renderClogCardStaff(e, clogEntries.indexOf(e))).join("")
+    : `<div class="empty-note">No campaigns yet.</div>`;
+
+  [draftList, shippedList].forEach((container) => {
+    container.querySelectorAll("[data-field]").forEach((el) => {
+      const idx = +el.dataset.idx;
+      const field = el.dataset.field;
+      const eventName = el.type === "checkbox" ? "change" : "input";
+      el.addEventListener(eventName, () => {
+        const entry = clogEntries[idx];
+        entry[field] = el.type === "checkbox" ? el.checked : el.value;
+        entry.dirty = true;
+        markClogDirty();
+        // channel swaps which KPI set and which meta selects apply; is_draft
+        // moves the card to the other section entirely; the rest just need
+        // the "has a link"/"is visible" styling to stay in sync.
+        if (["visible_to_client", "campaign_copy_url", "lead_list_url", "channel", "is_draft"].includes(field)) {
+          renderClogList();
+        }
+      });
+    });
+  });
+
+  positionOpenReviewPopover();
+}
+
+// .clog-review-popover is position:fixed (see its CSS comment for why) —
+// this is what actually places it, computed from the trigger's real
+// on-screen position rather than a CSS top/left relative to an ancestor.
+function positionOpenReviewPopover() {
+  const wrap = document.querySelector(".clog-review-popover-wrap.open");
+  if (!wrap) return;
+  const trigger = wrap.querySelector(".clog-review-trigger");
+  const popover = wrap.querySelector(".clog-review-popover");
+  if (!trigger || !popover) return;
+  const rect = trigger.getBoundingClientRect();
+  popover.style.top = `${rect.bottom + 6}px`;
+  popover.style.left = `${rect.left}px`;
+}
+
+async function saveClogEntries() {
+  const btn = document.getElementById("clog-save-btn");
+  const status = document.getElementById("clog-save-status");
+  const dirtyRows = clogEntries.filter((e) => e.dirty && e.campaign_name && e.campaign_id);
+  if (!dirtyRows.length) { clogDirty = false; btn.disabled = true; status.textContent = ""; return; }
+
+  btn.disabled = true;
+  status.textContent = "Saving…";
+  try {
+    const res = await fetch("/.netlify/functions/save-campaign-notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+      body: JSON.stringify({ rows: dirtyRows }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    clogEntries.forEach((e) => { e.dirty = false; });
+    clogDirty = false;
+    status.textContent = "Saved";
+    setTimeout(() => { if (status) status.textContent = ""; }, 2000);
+  } catch (err) {
+    console.error("Failed to save Campaign Log:", err);
+    status.textContent = "Failed to save — try again";
+    btn.disabled = false;
+  }
+}
+
+// Deliverability Dashboard (Internal) is where the actual rollup logic
+// lives — Internal Client Portal has none of its own — so this calls that
+// site directly by absolute URL, same cross-site pattern as the Make
+// callbacks in save-review-email-thread.mjs.
+const REFRESH_CAMPAIGNS_URL = "/.netlify/functions/refresh-client-campaigns";
+
+async function refreshClientCampaigns() {
+  if (!currentClientId || currentClientId === "all") return;
+  const btn = document.getElementById("camp-refresh-btn");
+  const status = document.getElementById("camp-refresh-status");
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = "Refreshing…";
+  try {
+    const res = await fetch(REFRESH_CAMPAIGNS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-token": CLIENT_TOKEN },
+      body: JSON.stringify({ client_id: currentClientId }),
+    });
+    // Don't gate on res.ok alone — a partial failure (one tool errors,
+    // another succeeds) is still a 500 with a useful per-tool results
+    // array, not just a hard failure to fall back to a generic message for.
+    const data = await res.json().catch(() => null);
+    if (!data || !data.results) throw new Error("Refresh failed");
+
+    const connected = data.results.filter((r) => r.skipped !== "not_connected");
+    const errored = connected.filter((r) => r.error).map((r) => r.label);
+    const allCoolingDown = connected.length > 0 && connected.every((r) => r.skipped === "cooldown");
+
+    if (errored.length) {
+      status.textContent = `${errored.join(", ")} failed to refresh — try again`;
+    } else if (allCoolingDown) {
+      status.textContent = "Just refreshed — try again in a couple minutes";
+    } else {
+      await loadCampaignsForClient(currentClientId);
+      // loadCampaignsForClient() clears this status as part of its normal
+      // reset, so "Refreshed" has to be set after it resolves, not before.
+      const refreshedStatus = document.getElementById("camp-refresh-status");
+      if (refreshedStatus) {
+        refreshedStatus.textContent = "Refreshed";
+        setTimeout(() => { refreshedStatus.textContent = ""; }, 2500);
+      }
+      return;
+    }
+  } catch (err) {
+    console.error("Failed to refresh campaigns:", err);
+    if (status) status.textContent = "Refresh failed — try again";
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function initClogControls() {
+  initClogReviewDelegation();
+  const saveBtn = document.getElementById("clog-save-btn");
+  const saveBar = document.getElementById("clog-save-bar");
+  const refreshBtn = document.getElementById("camp-refresh-btn");
+  if (refreshBtn) refreshBtn.addEventListener("click", refreshClientCampaigns);
+  if (!saveBtn || !saveBar) return;
+  if (IS_STAFF) {
+    saveBar.style.display = "flex";
+  }
+  saveBtn.addEventListener("click", saveClogEntries);
+}
+
+async function loadCampaignsForClient(clientId) {
+  document.getElementById("campaigns-tbody").innerHTML = `<tr><td colspan="7" class="empty-note">Loading…</td></tr>`;
+  document.getElementById("linkedin-campaigns-tbody").innerHTML = `<tr><td colspan="8" class="empty-note">Loading…</td></tr>`;
+  const clogList = document.getElementById("clog-list");
+  const clogDraftedList = document.getElementById("clog-drafted-list");
+
+  if (clientId === "all") {
+    // Notes are per-client (campaign_notes is keyed on client_id + campaign_id) —
+    // editing across every client at once in one merged list would make "Save"
+    // ambiguous about which client a given card belongs to, so the log itself
+    // only renders for one selected client at a time.
+    const [rows, liRows, hasLinkedIn] = await Promise.all([fetchCampaignRows(clientId), fetchLinkedInCampaignRows(clientId), clientHasLinkedInTool(clientId)]);
+    renderCampaigns(aggregateCampaigns(rows));
+    renderLinkedInCampaigns(aggregateLinkedInCampaigns(liRows));
+    updateCampSourceSubtitle(clientId);
+    const linkedinPanel = document.getElementById("linkedin-campaigns-panel");
+    if (linkedinPanel) linkedinPanel.style.display = hasLinkedIn ? "" : "none";
+    const msg = `<div class="empty-note">Select a specific client to view and edit their Campaign Log.</div>`;
+    if (clogList) clogList.innerHTML = msg;
+    if (clogDraftedList) clogDraftedList.innerHTML = msg;
+    const saveBar = document.getElementById("clog-save-bar");
+    if (saveBar) saveBar.style.display = "none";
+    const refreshBtn = document.getElementById("camp-refresh-btn");
+    if (refreshBtn) refreshBtn.style.display = "none";
+    return;
+  }
+
+  if (clogList) clogList.innerHTML = `<div class="empty-note">Loading…</div>`;
+  if (clogDraftedList) clogDraftedList.innerHTML = `<div class="empty-note">Loading…</div>`;
+  const [rows, liRows, notesRows, hasLinkedIn] = await Promise.all([
+    fetchCampaignRows(clientId), fetchLinkedInCampaignRows(clientId), fetchCampaignNotesRows(clientId),
+    clientHasLinkedInTool(clientId),
+  ]);
+  const aggregatedCold = aggregateCampaigns(rows);
+  const aggregatedLi = aggregateLinkedInCampaigns(liRows);
+  const visibleIds = IS_STAFF ? null : visibleCampaignIdSet(notesRows);
+  renderCampaigns(visibleIds ? aggregatedCold.filter((c) => visibleIds.has(c.campaign_id)) : aggregatedCold);
+  renderLinkedInCampaigns(visibleIds ? aggregatedLi.filter((c) => visibleIds.has(c.campaign_id)) : aggregatedLi);
+  updateCampSourceSubtitle(clientId);
+  const linkedinPanel = document.getElementById("linkedin-campaigns-panel");
+  if (linkedinPanel) linkedinPanel.style.display = hasLinkedIn ? "" : "none";
+
+  clogEntries = buildCampaignLog(clientId, aggregatedCold, aggregatedLi, notesRows);
+  clogDirty = false;
+  const saveBtn = document.getElementById("clog-save-btn");
+  const saveStatus = document.getElementById("clog-save-status");
+  if (saveBtn) saveBtn.disabled = true;
+  if (saveStatus) saveStatus.textContent = "";
+  const saveBar = document.getElementById("clog-save-bar");
+  if (saveBar) saveBar.style.display = IS_STAFF ? "flex" : "none";
+  const refreshBtn = document.getElementById("camp-refresh-btn");
+  if (refreshBtn) refreshBtn.style.display = IS_STAFF ? "" : "none";
+  const refreshStatus = document.getElementById("camp-refresh-status");
+  if (refreshStatus) refreshStatus.textContent = "";
+  renderClogList();
+}
+
+// Static <title> in <head> is the staff-site fallback — this one file is
+// also served as every client's dashboard (different Netlify site, same
+// HTML), so the real title can only be set once we know who's loading it.
+// Override map exists because "Echo (Internal)" is the DB label for
+// staff's own internal/demo client record; the client-facing brand name is
+// just "Echo", not "Echo (Internal)". Any future client with a clean
+// `clients.name` needs no entry here — it falls through automatically.
+const CLIENT_DASHBOARD_NAME_OVERRIDES = {};
+function applyPageTitle(isStaff, myClient) {
+  if (isStaff) {
+    document.title = "Client Dashboard";
+    return;
+  }
+  const name = CLIENT_DASHBOARD_NAME_OVERRIDES[myClient.id] || myClient.name;
+  document.title = `${name} Client Dashboard`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+(async function init() {
+  const { isStaff, myClient } = await resolveIdentity();
+  IS_STAFF = isStaff;
+  applyPageTitle(isStaff, myClient);
+  initInboxFilters();
+  initInboxActions();
+  initClogControls();
+  if (isStaff) {
+    initWorkspaceSwitcher();
+    await loadClients();
+  } else {
+    document.getElementById("workspace-switch").style.display = "none";
+    clients = [myClient];
+    applyTabVisibility(myClient.enabled_tabs);
+    selectClient(myClient.id);
+  }
+  // After applyTabVisibility, so opening a URL for a tab this identity doesn't
+  // have falls back to Dashboard rather than a blank page.
+  initRouting();
+})();
+</script>
+</body>
+</html>

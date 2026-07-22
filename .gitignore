@@ -1,0 +1,17 @@
+# Client data export — contains real prospect email addresses (PII) and is
+# specific to one client. Delivered out-of-band, never committed.
+seed/
+
+# Internal pre-handover review material — not part of the deliverable.
+_review/
+
+# Operator tooling (export script + runbook). Only meaningful to whoever
+# produces a handoff bundle, and references internal process — never ships.
+tools/
+
+# Netlify CLI state, local env, build artifacts
+.netlify/
+.env
+.env.*
+node_modules/
+*.log

@@ -1,0 +1,7 @@
+# SPA fallback: the dashboard is one index.html with every tab as a <section>,
+# so real paths like /campaigns must serve index.html and let the router in
+# index.html activate the matching tab (see PAGE_SLUGS there).
+#
+# Safe for static assets and functions: Netlify serves a matching real file
+# /.netlify/functions/* ahead of a non-forced 200 rewrite.
+/*  /index.html  200
